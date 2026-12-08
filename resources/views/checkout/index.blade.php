@@ -1,0 +1,294 @@
+<x-layouts.app
+    :configuracion="$configuracion"
+    title="Finalizar pedido"
+    description="Completá tus datos para enviar tu pedido por WhatsApp a {{ $configuracion->nombre_negocio }}."
+>
+    <div
+        x-data="{
+            nombre: @js(old('nombre_cliente', '')),
+            telefono: @js(old('telefono', '')),
+            tipoEntrega: @js(old('tipo_entrega', \App\Models\Pedido::ENTREGA_ENVIO)),
+            direccion: @js(old('direccion', '')),
+            notas: @js(old('notas', '')),
+            errorCliente: '',
+            enviando: false,
+            validarYEnviar(event) {
+                this.errorCliente = '';
+
+                if (this.$store.cart.items.length === 0) {
+                    this.errorCliente = 'Tu carrito está vacío. Agregá al menos un producto.';
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!this.$store.cart.cumpleMinimo) {
+                    this.errorCliente = 'Todavía no alcanzaste el pedido mínimo de ' + this.$store.cart.formato(this.$store.cart.pedidoMinimo) + '.';
+                    event.preventDefault();
+                    return;
+                }
+
+                if (this.nombre.trim().length < 2) {
+                    this.errorCliente = 'Ingresá tu nombre para armar el pedido.';
+                    event.preventDefault();
+                    return;
+                }
+
+                if (this.telefono.trim().length < 6) {
+                    this.errorCliente = 'Ingresá un teléfono o WhatsApp válido.';
+                    event.preventDefault();
+                    return;
+                }
+
+                if (this.tipoEntrega === 'envio' && this.direccion.trim().length < 3) {
+                    this.errorCliente = 'Ingresá tu dirección o barrio para coordinar el envío.';
+                    event.preventDefault();
+                    return;
+                }
+
+                this.enviando = true;
+            }
+        }"
+        class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+    >
+        <a
+            href="{{ route('catalogo.index') }}"
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-sage-600 hover:text-terracotta-600 transition"
+        >
+            ← Seguir eligiendo productos
+        </a>
+
+        <div class="mt-4 mb-6">
+            <span class="font-script text-2xl text-terracotta-500">Último paso</span>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-sage-900">Completá tu pedido</h1>
+            <p class="mt-1 text-sm text-sage-600">
+                No pedimos pagos online: al confirmar se guarda tu pedido y se abre WhatsApp listo para enviárselo a Ceci.
+            </p>
+        </div>
+
+        {{-- Carrito vacío --}}
+        <div
+            x-show="$store.cart.items.length === 0"
+            x-cloak
+            class="rounded-3xl border border-sage-200/70 bg-white p-8 sm:p-12 text-center shadow-card"
+        >
+            <h2 class="font-serif text-2xl font-bold text-sage-900">Tu pedido está vacío</h2>
+            <p class="mt-2 text-sm text-sage-600 max-w-md mx-auto">
+                Agregá tus congelados favoritos desde el catálogo antes de confirmar tu pedido.
+            </p>
+            <a
+                href="{{ route('catalogo.index') }}"
+                class="mt-6 inline-flex items-center rounded-full bg-sage-500 hover:bg-sage-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition"
+            >
+                Ir al catálogo
+            </a>
+        </div>
+
+        {{-- Formulario + Resumen --}}
+        <div
+            x-show="$store.cart.items.length > 0"
+            x-cloak
+            class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        >
+            {{-- Formulario de datos --}}
+            <form
+                method="POST"
+                action="{{ route('checkout.store') }}"
+                @submit="validarYEnviar($event)"
+                novalidate
+                class="lg:col-span-7 rounded-3xl border border-sage-200/70 bg-white p-6 sm:p-8 shadow-soft space-y-5"
+            >
+                @csrf
+
+                {{-- Errores de servidor --}}
+                @if ($errors->any())
+                    <div class="rounded-2xl border border-terracotta-400/50 bg-terracotta-50 p-4 text-sm text-terracotta-700 space-y-1">
+                        <p class="font-bold">Revisá estos datos antes de continuar:</p>
+                        <ul class="list-disc pl-5 space-y-0.5 text-xs sm:text-sm">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                {{-- Error de validación en cliente --}}
+                <div
+                    x-show="errorCliente !== ''"
+                    x-cloak
+                    class="rounded-2xl border border-terracotta-400/50 bg-terracotta-50 p-4 text-sm font-semibold text-terracotta-700"
+                    x-text="errorCliente"
+                ></div>
+
+                {{-- Hidden inputs de ítems desde Alpine (el servidor recalcula precios reales) --}}
+                <template x-for="(item, idx) in $store.cart.items" :key="item.key">
+                    <div>
+                        <input type="hidden" :name="`items[${idx}][producto_id]`" :value="item.producto_id">
+                        <input type="hidden" :name="`items[${idx}][presentacion_id]`" :value="item.presentacion_id">
+                        <input type="hidden" :name="`items[${idx}][cantidad]`" :value="item.cantidad">
+                    </div>
+                </template>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="nombre_cliente" class="block text-xs font-semibold text-sage-800 mb-1.5">
+                            Tu nombre *
+                        </label>
+                        <input
+                            id="nombre_cliente"
+                            name="nombre_cliente"
+                            type="text"
+                            required
+                            maxlength="120"
+                            x-model="nombre"
+                            placeholder="Ej: Martina López"
+                            class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="telefono" class="block text-xs font-semibold text-sage-800 mb-1.5">
+                            Tu WhatsApp / Teléfono *
+                        </label>
+                        <input
+                            id="telefono"
+                            name="telefono"
+                            type="tel"
+                            required
+                            maxlength="40"
+                            x-model="telefono"
+                            placeholder="Ej: 2625 51-4696"
+                            class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
+                        />
+                    </div>
+                </div>
+
+                {{-- Tipo de entrega --}}
+                <div>
+                    <span class="block text-xs font-semibold text-sage-800 mb-2">¿Cómo querés recibir tu pedido? *</span>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input
+                                type="radio"
+                                name="tipo_entrega"
+                                value="{{ \App\Models\Pedido::ENTREGA_ENVIO }}"
+                                x-model="tipoEntrega"
+                                class="peer sr-only"
+                            />
+                            <div class="rounded-2xl border border-sage-200 bg-cream-50/50 p-3.5 text-center transition peer-checked:border-sage-500 peer-checked:bg-sage-50 peer-checked:ring-1 peer-checked:ring-sage-500">
+                                <p class="text-sm font-bold text-sage-900">Envío a coordinar</p>
+                                <p class="mt-0.5 text-[11px] text-sage-600">Coordinamos zona y horario</p>
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer">
+                            <input
+                                type="radio"
+                                name="tipo_entrega"
+                                value="{{ \App\Models\Pedido::ENTREGA_RETIRO }}"
+                                x-model="tipoEntrega"
+                                class="peer sr-only"
+                            />
+                            <div class="rounded-2xl border border-sage-200 bg-cream-50/50 p-3.5 text-center transition peer-checked:border-sage-500 peer-checked:bg-sage-50 peer-checked:ring-1 peer-checked:ring-sage-500">
+                                <p class="text-sm font-bold text-sage-900">Retiro</p>
+                                <p class="mt-0.5 text-[11px] text-sage-600">Sin costo de envío</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                {{-- Dirección (solo si es envío) --}}
+                <div x-show="tipoEntrega === '{{ \App\Models\Pedido::ENTREGA_ENVIO }}'" x-transition.opacity>
+                    <label for="direccion" class="block text-xs font-semibold text-sage-800 mb-1.5">
+                        Dirección o barrio *
+                    </label>
+                    <input
+                        id="direccion"
+                        name="direccion"
+                        type="text"
+                        maxlength="255"
+                        x-model="direccion"
+                        :required="tipoEntrega === '{{ \App\Models\Pedido::ENTREGA_ENVIO }}'"
+                        placeholder="Calle, altura, piso/timbre o referencias"
+                        class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
+                    />
+                </div>
+
+                {{-- Notas --}}
+                <div>
+                    <label for="notas" class="block text-xs font-semibold text-sage-800 mb-1.5">
+                        Notas o aclaraciones (opcional)
+                    </label>
+                    <textarea
+                        id="notas"
+                        name="notas"
+                        rows="3"
+                        maxlength="1000"
+                        x-model="notas"
+                        placeholder="Ej: Prefiero entrega por la tarde, sin cebolla, etc."
+                        class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
+                    ></textarea>
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="submit"
+                        :disabled="enviando || !$store.cart.puedeContinuar"
+                        class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-sage-500 hover:bg-sage-600 disabled:bg-sage-300 disabled:cursor-not-allowed py-3.5 px-6 text-sm sm:text-base font-semibold text-white shadow-md transition active:scale-[0.99]"
+                    >
+                        <span x-show="!enviando">Confirmar y enviar por WhatsApp →</span>
+                        <span x-show="enviando" x-cloak>Guardando tu pedido...</span>
+                    </button>
+                    <p class="mt-2.5 text-center text-[11px] text-sage-500">
+                        Los precios finales se confirman automáticamente desde el catálogo actualizado.
+                    </p>
+                </div>
+            </form>
+
+            {{-- Resumen del pedido --}}
+            <aside class="lg:col-span-5 rounded-3xl border border-sage-200/70 bg-cream-100 p-6 shadow-card space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-serif text-xl font-bold text-sage-900">Resumen de tu pedido</h2>
+                    <button
+                        type="button"
+                        @click="$store.cart.abrirDrawer()"
+                        class="text-xs font-semibold text-terracotta-600 hover:underline"
+                    >
+                        Editar
+                    </button>
+                </div>
+
+                <ul class="divide-y divide-sage-200/70">
+                    <template x-for="item in $store.cart.items" :key="item.key">
+                        <li class="py-3 flex items-start justify-between gap-3 text-sm">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-sage-900 leading-snug">
+                                    <span class="text-terracotta-600 font-bold" x-text="item.cantidad + 'x'"></span>
+                                    <span x-text="item.nombre_producto"></span>
+                                </p>
+                                <p class="text-xs text-sage-600" x-text="item.nombre_presentacion"></p>
+                            </div>
+                            <span class="shrink-0 font-serif font-bold text-sage-900" x-text="$store.cart.formato(item.precio * item.cantidad)"></span>
+                        </li>
+                    </template>
+                </ul>
+
+                {{-- Aviso pedido mínimo si falta --}}
+                <template x-if="$store.cart.tieneMinimo && !$store.cart.cumpleMinimo">
+                    <div class="rounded-2xl border border-terracotta-400/40 bg-terracotta-50 px-4 py-3 text-xs font-semibold text-terracotta-700">
+                        Te faltan <span x-text="$store.cart.formato($store.cart.faltaParaMinimo)"></span> para alcanzar el pedido mínimo de <span x-text="$store.cart.formato($store.cart.pedidoMinimo)"></span>.
+                    </div>
+                </template>
+
+                <div class="border-t border-sage-200 pt-4 space-y-1.5">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-sm font-semibold text-sage-700">Total productos</span>
+                        <span class="font-serif text-2xl font-bold text-terracotta-600" x-text="$store.cart.subtotalFormateado">$0</span>
+                    </div>
+                    <p class="text-xs text-sage-600">
+                        <strong>Envío a coordinar</strong> — no incluido en el total.
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </div>
+</x-layouts.app>

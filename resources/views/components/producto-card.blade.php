@@ -1,0 +1,209 @@
+@props([
+    'producto',
+    'configuracion' => null,
+])
+
+@php
+    $config = $configuracion ?? \App\Models\Configuracion::actual();
+    $presentaciones = $producto->presentaciones;
+    $primeraDisponible = $presentaciones->first(fn ($p) => $p->disponible) ?? $presentaciones->first();
+    $agotado = ! $producto->estaDisponibleParaCompra();
+
+    $payload = [
+        'id' => $producto->id,
+        'nombre' => $producto->nombre,
+        'slug' => $producto->slug,
+        'url' => route('catalogo.show', $producto->slug),
+        'categoria' => $producto->categoria?->nombre,
+        'categoria_nota' => $producto->categoria?->nota,
+        'descripcion' => $producto->descripcion,
+        'disponible' => $producto->disponible,
+        'destacado' => $producto->destacado,
+        'imagen_400' => $producto->urlImagen(400),
+        'imagen_900' => $producto->urlImagen(900),
+        'presentaciones' => $presentaciones->map(fn ($p) => [
+            'id' => $p->id,
+            'nombre' => $p->nombre,
+            'precio' => (int) $p->precio,
+            'precio_formateado' => formato_ars($p->precio),
+            'disponible' => (bool) $p->disponible,
+        ])->values()->all(),
+    ];
+@endphp
+
+<article
+    x-data="{
+        producto: @js($payload),
+        presentacionId: {{ $primeraDisponible?->id ?? 'null' }},
+        cantidad: 1,
+        agregado: false,
+        get presentacionActual() {
+            return this.producto.presentaciones.find(p => p.id === this.presentacionId) || this.producto.presentaciones[0] || null;
+        },
+        get puedeAgregar() {
+            return this.producto.disponible && this.presentacionActual && this.presentacionActual.disponible;
+        },
+        agregar() {
+            if (!this.puedeAgregar) return;
+            const item = {
+                producto_id: this.producto.id,
+                presentacion_id: this.presentacionActual.id,
+                nombre_producto: this.producto.nombre,
+                nombre_presentacion: this.presentacionActual.nombre,
+                precio: this.presentacionActual.precio,
+                cantidad: this.cantidad,
+                imagen: this.producto.imagen_400,
+                slug: this.producto.slug,
+            };
+            if (window.Alpine && Alpine.store('cart')) {
+                Alpine.store('cart').agregar(item);
+            } else {
+                this.$dispatch('olla:add-to-cart', item);
+            }
+            this.cantidad = 1;
+            this.agregado = true;
+            setTimeout(() => this.agregado = false, 1300);
+        },
+        abrirDetalle() {
+            this.$dispatch('olla:open-product', this.producto);
+        }
+    }"
+    class="group flex flex-col overflow-hidden rounded-3xl border border-sage-200/70 bg-white shadow-card hover:shadow-soft transition-all duration-300"
+>
+    {{-- Foto 4:3 + botón ojo vista rápida --}}
+    <div class="relative">
+        <a
+            href="{{ route('catalogo.show', $producto->slug) }}"
+            @click.prevent="abrirDetalle()"
+            class="block focus:outline-none"
+            aria-label="Ver detalle de {{ $producto->nombre }}"
+        >
+            <x-imagen-producto :producto="$producto" :size="400" :configuracion="$config" />
+        </a>
+
+        <button
+            type="button"
+            @click.stop="abrirDetalle()"
+            aria-label="Vista rápida de {{ $producto->nombre }}"
+            class="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-cream-50/95 text-sage-800 hover:bg-sage-500 hover:text-white flex items-center justify-center shadow-sm transition"
+        >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+        </button>
+    </div>
+
+    <div class="flex flex-1 flex-col p-4 sm:p-5">
+        {{-- Categoría y título --}}
+        <div class="mb-3">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-500">
+                {{ $producto->categoria?->nombre }}@if ($producto->categoria?->nota) · {{ $producto->categoria->nota }}@endif
+            </span>
+
+            <a
+                href="{{ route('catalogo.show', $producto->slug) }}"
+                @click.prevent="abrirDetalle()"
+                class="mt-0.5 block font-serif text-lg font-bold leading-snug text-sage-900 group-hover:text-terracotta-600 transition-colors"
+            >
+                {{ $producto->nombre }}
+            </a>
+
+            @if (filled($producto->descripcion))
+                <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-sage-600">
+                    {{ $producto->descripcion }}
+                </p>
+            @endif
+        </div>
+
+        {{-- Presentaciones (chips si hay más de 1; precio directo si es única) --}}
+        <div class="mt-auto pt-3 border-t border-sage-100">
+            @if ($presentaciones->count() > 1)
+                <div class="mb-3.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Presentaciones de {{ $producto->nombre }}">
+                    @foreach ($presentaciones as $pres)
+                        <button
+                            type="button"
+                            @if (! $pres->disponible || ! $producto->disponible) disabled @endif
+                            @click="presentacionId = {{ $pres->id }}"
+                            :class="presentacionId === {{ $pres->id }}
+                                ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
+                                : 'border-sage-200 bg-cream-50 text-sage-800 hover:border-sage-400 hover:bg-sage-50'"
+                            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
+                        >
+                            <span>{{ $pres->nombre }}</span>
+                            <span
+                                :class="presentacionId === {{ $pres->id }} ? 'text-cream-300' : 'text-terracotta-600'"
+                                class="font-bold"
+                            >
+                                {{ formato_ars($pres->precio) }}
+                            </span>
+                            @if (! $pres->disponible)
+                                <span class="text-[10px]">(Agotado)</span>
+                            @endif
+                        </button>
+                    @endforeach
+                </div>
+            @elseif ($primeraDisponible)
+                <div class="mb-3.5 flex items-baseline justify-between gap-2">
+                    <span class="font-serif text-xl font-bold text-terracotta-600">
+                        {{ formato_ars($primeraDisponible->precio) }}
+                    </span>
+                    @if (mb_strtolower($primeraDisponible->nombre) !== 'único' && mb_strtolower($primeraDisponible->nombre) !== 'unico')
+                        <span class="rounded-full bg-sage-50 border border-sage-200 px-2.5 py-0.5 text-[11px] font-semibold text-sage-700">
+                            {{ $primeraDisponible->nombre }}
+                        </span>
+                    @endif
+                </div>
+            @endif
+
+            {{-- Selector de cantidad +/- y botón Agregar --}}
+            @if ($agotado)
+                <button
+                    type="button"
+                    disabled
+                    class="w-full cursor-not-allowed rounded-full bg-sage-100 py-2.5 text-center text-xs font-semibold text-sage-500"
+                >
+                    Agotado
+                </button>
+            @else
+                <div class="flex items-center gap-2">
+                    <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100">
+                        <button
+                            type="button"
+                            @click="if (cantidad > 1) cantidad--"
+                            class="flex h-9 w-8 items-center justify-center rounded-l-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                            aria-label="Restar cantidad"
+                        >
+                            −
+                        </button>
+                        <span
+                            x-text="cantidad"
+                            class="w-6 text-center text-xs font-bold text-sage-900 select-none"
+                        >1</span>
+                        <button
+                            type="button"
+                            @click="if (cantidad < 99) cantidad++"
+                            class="flex h-9 w-8 items-center justify-center rounded-r-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                            aria-label="Sumar cantidad"
+                        >
+                            +
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="agregar()"
+                        :disabled="!puedeAgregar"
+                        :class="agregado
+                            ? 'bg-terracotta-500 text-white'
+                            : 'bg-sage-500 hover:bg-sage-600 text-white'"
+                        class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <span x-show="!agregado">+ Agregar</span>
+                        <span x-show="agregado" x-cloak>✓ Agregado</span>
+                    </button>
+                </div>
+            @endif
+        </div>
+    </div>
+</article>

@@ -1,0 +1,239 @@
+@php
+    $presentaciones = $producto->presentaciones;
+    $primeraDisponible = $presentaciones->first(fn ($p) => $p->disponible) ?? $presentaciones->first();
+    $agotado = ! $producto->estaDisponibleParaCompra();
+
+    $precioMin = $presentaciones->min('precio');
+    $precioMax = $presentaciones->max('precio');
+    $resumenPrecio = $precioMin === $precioMax
+        ? formato_ars($precioMin)
+        : 'Desde ' . formato_ars($precioMin);
+
+    $metaDesc = filled($producto->descripcion)
+        ? $producto->descripcion . ' · ' . $resumenPrecio . ' · Envíos a coordinar.'
+        : $producto->nombre . ' (' . $producto->categoria?->nombre . ') · ' . $resumenPrecio . ' · Comidas congeladas 100% veganas. Envíos a coordinar.';
+
+    $ogImg = $producto->urlImagen(900) ? url($producto->urlImagen(900)) : null;
+
+    $payloadPresentaciones = $presentaciones->map(fn ($p) => [
+        'id' => $p->id,
+        'nombre' => $p->nombre,
+        'precio' => (int) $p->precio,
+        'precio_formateado' => formato_ars($p->precio),
+        'disponible' => (bool) $p->disponible,
+    ])->values()->all();
+@endphp
+
+<x-layouts.app
+    :configuracion="$configuracion"
+    :title="$producto->nombre"
+    :description="$metaDesc"
+    :ogImage="$ogImg"
+    ogType="product"
+>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {{-- Breadcrumb --}}
+        <nav aria-label="Ruta de navegación" class="mb-6 flex items-center gap-2 text-xs sm:text-sm font-semibold text-sage-600">
+            <a href="{{ route('catalogo.index') }}" class="hover:text-terracotta-600 transition">
+                ← Volver al catálogo
+            </a>
+            <span class="text-sage-300">/</span>
+            <span class="text-sage-800">{{ $producto->categoria?->nombre }}</span>
+        </nav>
+
+        {{-- Ficha principal del producto --}}
+        <div
+            x-data="{
+                presentaciones: @js($payloadPresentaciones),
+                presentacionId: {{ $primeraDisponible?->id ?? 'null' }},
+                disponibleProducto: {{ $producto->disponible ? 'true' : 'false' }},
+                cantidad: 1,
+                agregado: false,
+                copiado: false,
+                get presentacionActual() {
+                    return this.presentaciones.find(p => p.id === this.presentacionId) || this.presentaciones[0] || null;
+                },
+                get puedeAgregar() {
+                    return this.disponibleProducto && this.presentacionActual && this.presentacionActual.disponible;
+                },
+                agregar() {
+                    if (!this.puedeAgregar) return;
+                    const item = {
+                        producto_id: {{ $producto->id }},
+                        presentacion_id: this.presentacionActual.id,
+                        nombre_producto: @js($producto->nombre),
+                        nombre_presentacion: this.presentacionActual.nombre,
+                        precio: this.presentacionActual.precio,
+                        cantidad: this.cantidad,
+                        imagen: @js($producto->urlImagen(400)),
+                        slug: @js($producto->slug),
+                    };
+                    if (window.Alpine && Alpine.store('cart')) {
+                        Alpine.store('cart').agregar(item);
+                    } else {
+                        this.$dispatch('olla:add-to-cart', item);
+                    }
+                    this.cantidad = 1;
+                    this.agregado = true;
+                    setTimeout(() => this.agregado = false, 1500);
+                },
+                async compartir() {
+                    const url = @js(route('catalogo.show', $producto->slug));
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({ title: @js($producto->nombre), url });
+                            return;
+                        } catch (e) {}
+                    }
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        this.copiado = true;
+                        setTimeout(() => this.copiado = false, 2000);
+                    } catch (e) {}
+                }
+            }"
+            class="overflow-hidden rounded-3xl border border-sage-200/70 bg-white shadow-soft grid grid-cols-1 md:grid-cols-2"
+        >
+            {{-- Foto 900px --}}
+            <div class="bg-sage-100">
+                <x-imagen-producto :producto="$producto" :size="900" :lazy="false" :configuracion="$configuracion" class="h-full" />
+            </div>
+
+            {{-- Detalle y compra --}}
+            <div class="flex flex-col p-6 sm:p-8">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-sage-600 bg-sage-100 px-2.5 py-1 rounded-full">
+                        {{ $producto->categoria?->nombre }}
+                    </span>
+                    @if ($producto->categoria?->nota)
+                        <span class="text-[11px] font-bold text-terracotta-700 bg-terracotta-100 px-2.5 py-1 rounded-full">
+                            {{ $producto->categoria->nota }}
+                        </span>
+                    @endif
+                </div>
+
+                <h1 class="mt-3 font-serif text-3xl font-bold text-sage-900 leading-tight">
+                    {{ $producto->nombre }}
+                </h1>
+
+                @if (filled($producto->descripcion))
+                    <p class="mt-3 text-sm sm:text-base leading-relaxed text-sage-700">
+                        {{ $producto->descripcion }}
+                    </p>
+                @endif
+
+                <div class="mt-6">
+                    @if ($presentaciones->count() > 1)
+                        <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-sage-500">
+                            Elegí la presentación
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($presentaciones as $pres)
+                                <button
+                                    type="button"
+                                    @if (! $pres->disponible || ! $producto->disponible) disabled @endif
+                                    @click="presentacionId = {{ $pres->id }}"
+                                    :class="presentacionId === {{ $pres->id }}
+                                        ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
+                                        : 'border-sage-200 bg-cream-50 text-sage-800 hover:border-sage-400'"
+                                    class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
+                                >
+                                    <span>{{ $pres->nombre }}</span>
+                                    <span
+                                        :class="presentacionId === {{ $pres->id }} ? 'text-cream-300' : 'text-terracotta-600'"
+                                        class="font-bold"
+                                    >
+                                        {{ formato_ars($pres->precio) }}
+                                    </span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @elseif ($primeraDisponible)
+                        <div class="flex items-baseline gap-2.5">
+                            <span class="font-serif text-3xl font-bold text-terracotta-600">
+                                {{ formato_ars($primeraDisponible->precio) }}
+                            </span>
+                            @if (mb_strtolower($primeraDisponible->nombre) !== 'único' && mb_strtolower($primeraDisponible->nombre) !== 'unico')
+                                <span class="rounded-full bg-sage-100 px-3 py-0.5 text-xs font-semibold text-sage-700">
+                                    {{ $primeraDisponible->nombre }}
+                                </span>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Cantidad y Agregar --}}
+                <div class="mt-7">
+                    @if ($agotado)
+                        <button
+                            type="button"
+                            disabled
+                            class="w-full cursor-not-allowed rounded-full bg-sage-100 py-3 text-center text-sm font-semibold text-sage-500"
+                        >
+                            Agotado temporalmente
+                        </button>
+                    @else
+                        <div class="flex items-center gap-3">
+                            <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100">
+                                <button
+                                    type="button"
+                                    @click="if (cantidad > 1) cantidad--"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-l-full"
+                                    aria-label="Restar cantidad"
+                                >−</button>
+                                <span x-text="cantidad" class="w-8 text-center text-sm font-bold text-sage-900">1</span>
+                                <button
+                                    type="button"
+                                    @click="if (cantidad < 99) cantidad++"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-r-full"
+                                    aria-label="Sumar cantidad"
+                                >+</button>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="agregar()"
+                                :disabled="!puedeAgregar"
+                                :class="agregado ? 'bg-terracotta-500 text-white' : 'bg-sage-500 hover:bg-sage-600 text-white'"
+                                class="flex-1 h-11 rounded-full px-6 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span x-show="!agregado">Agregar al pedido</span>
+                                <span x-show="agregado" x-cloak>✓ Agregado al pedido</span>
+                            </button>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="mt-auto pt-6 flex flex-wrap items-center justify-between gap-3 border-t border-sage-100 text-xs text-sage-600">
+                    <span>Envíos a domicilio a coordinar por WhatsApp.</span>
+                    <button
+                        type="button"
+                        @click="compartir()"
+                        class="font-semibold text-sage-800 hover:text-terracotta-600 underline-offset-2 hover:underline transition"
+                    >
+                        <span x-show="!copiado">Compartir producto</span>
+                        <span x-show="copiado" x-cloak class="text-terracotta-600">✓ Enlace copiado</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Productos relacionados de la misma categoría --}}
+        @if ($relacionados->isNotEmpty())
+            <section class="mt-12">
+                <h2 class="mb-5 font-serif text-2xl font-bold text-sage-900">
+                    Más en {{ $producto->categoria?->nombre }}
+                </h2>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($relacionados as $rel)
+                        <x-producto-card :producto="$rel" :configuracion="$configuracion" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    </div>
+
+    @push('modals')
+        <x-producto-modal :configuracion="$configuracion" />
+    @endpush
+</x-layouts.app>
