@@ -20,6 +20,7 @@ class ViewPedido extends ViewRecord
                 ->label('Contactar por WhatsApp')
                 ->icon('heroicon-o-chat-bubble-left-ellipsis')
                 ->color('success')
+                ->visible(fn (): bool => PedidoResource::urlWhatsappCliente($this->record) !== '')
                 ->url(fn (): string => PedidoResource::urlWhatsappCliente($this->record), shouldOpenInNewTab: true),
 
             Actions\Action::make('cambiar_estado')

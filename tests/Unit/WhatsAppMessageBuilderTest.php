@@ -116,4 +116,14 @@ class WhatsAppMessageBuilderTest extends TestCase
             $url
         );
     }
+
+    public function test_normaliza_telefonos_argentinos_para_whatsapp(): void
+    {
+        $this->assertSame('5492625514696', normalizar_telefono_argentina('2625 51-4696'));
+        $this->assertSame('5492625514696', normalizar_telefono_argentina('02625 15-514696'));
+        $this->assertSame('5492625514696', normalizar_telefono_argentina('+54 9 2625 51-4696'));
+        $this->assertSame('5492625514696', normalizar_telefono_argentina('54 2625 514696'));
+        $this->assertSame('', normalizar_telefono_argentina('abc'));
+        $this->assertSame('', whatsapp_url('', 'Hola', usarFallbackNegocio: false));
+    }
 }

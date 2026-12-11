@@ -103,11 +103,43 @@ Verificá que exista la carpeta `public/build/` con `manifest.json` y los archiv
 ### 2. Subir archivos al servidor
 Subí el proyecto vía Git o SFTP **excluyendo**:
 - `node_modules/`
+- `public/hot` (**muy importante**: si existe, borralo antes de subir; si no, la web busca `localhost:5173` y se ve sin estilos)
 - `.env` (se crea uno propio de producción en el servidor)
 - `database/database.sqlite`
 - `storage/logs/*.log`
 
-Asegurate de **sí subir** `public/build/` (assets ya compilados).
+Asegurate de **sí subir**:
+- `public/build/` (assets ya compilados — nota: está en `.gitignore`, así que si desplegás por Git subí esa carpeta por SFTP o quitala de `.gitignore`).
+- `storage/app/public/` (tu `logo.png`, `banner-ceci.jpeg` y `carousel/slide-{1,2,3}.jpeg`).
+
+---
+
+## Guía específica para DonWeb (Panel Ferozo)
+
+1. **Seleccionar PHP 8.3** en **Ferozo → Configuración de PHP** (recomendado; si tu plan solo permite 8.2, aplicá la nota de `platform` en `composer.json` antes de subir) y habilitar:
+   - Extensiones: `gd`, `intl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `zip`, `curl`.
+   - Límites: `upload_max_filesize = 8M`, `post_max_size = 10M`, `memory_limit = 256M`.
+2. **Crear base de datos MySQL** en **Ferozo → Bases de Datos MySQL**: anotá el nombre de BD, usuario y contraseña (el `DB_HOST` suele ser `localhost`).
+3. **Activar SSL (Let's Encrypt)** en **Ferozo → Certificados SSL**. El proyecto ya tiene `trustProxies(at: '*')` en `bootstrap/app.php` para que Filament/Livewire funcionen sin error `403` detrás del proxy HTTPS de DonWeb.
+4. **Ubicar los archivos de forma segura**:
+   - **Si Ferozo te permite cambiar el DocumentRoot del dominio** (Dominios → apuntar a `/laollavegana/public`): subí todo el proyecto a `/laollavegana` y apuntá el dominio a `/laollavegana/public`.
+   - **Si tu plan de DonWeb fija el dominio a `/public_html`**:
+     1. Subí todo el proyecto **fuera** de `public_html` (por ejemplo en `/laollavegana`, al mismo nivel que `public_html`). Nunca dejes `.env` dentro de `public_html`.
+     2. Copiá el contenido de `/laollavegana/public/` (incluyendo `.htaccess`, `index.php`, `build/`, `css/`, `js/`) dentro de `/public_html/`.
+     3. Editá `/public_html/index.php` cambiando las 3 rutas relativas `../` por `../laollavegana/`:
+        - `../laollavegana/storage/framework/maintenance.php`
+        - `../laollavegana/vendor/autoload.php`
+        - `../laollavegana/bootstrap/app.php`
+     4. Creá el enlace simbólico `public_html/storage` → `../laollavegana/storage/app/public` (por SSH: `ln -s ../laollavegana/storage/app/public ~/public_html/storage`).
+5. **Ejecutar por SSH** (o subir `vendor/` ya instalado con `composer install --no-dev --optimize-autoloader` si tu plan no incluye SSH):
+   ```bash
+   cd ~/laollavegana
+   chmod -R 775 storage bootstrap/cache
+   php artisan migrate --force
+   php artisan db:seed --force
+   php artisan optimize
+   php artisan filament:optimize
+   ```
 
 ### 3. Apuntar el dominio a `/public`
 En el panel del hosting (cPanel / Plesk / DirectAdmin), configurá el **Document Root** del dominio apuntando directamente a la carpeta `/public` del proyecto (nunca a la raíz del repositorio, para no exponer `.env` ni `storage/`).

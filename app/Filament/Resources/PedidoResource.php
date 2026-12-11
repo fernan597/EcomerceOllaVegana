@@ -190,6 +190,7 @@ class PedidoResource extends Resource
                     ->label('WhatsApp')
                     ->icon('heroicon-o-chat-bubble-left-ellipsis')
                     ->color('success')
+                    ->visible(fn (Pedido $record): bool => self::urlWhatsappCliente($record) !== '')
                     ->url(fn (Pedido $record): string => self::urlWhatsappCliente($record), shouldOpenInNewTab: true),
 
                 Tables\Actions\ViewAction::make()
@@ -199,10 +200,16 @@ class PedidoResource extends Resource
 
     public static function urlWhatsappCliente(Pedido $pedido): string
     {
+        $telefonoNormalizado = normalizar_telefono_argentina($pedido->telefono);
+
+        if ($telefonoNormalizado === '') {
+            return '';
+        }
+
         $negocio = Configuracion::actual()->nombre_negocio;
         $mensaje = "Hola {$pedido->nombre_cliente}! Te escribimos desde {$negocio} por tu pedido #{$pedido->codigo}.";
 
-        return whatsapp_url($pedido->telefono, $mensaje);
+        return whatsapp_url($telefonoNormalizado, $mensaje, usarFallbackNegocio: false);
     }
 
     public static function colorEstado(string $estado): string

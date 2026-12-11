@@ -101,4 +101,11 @@ class ActualizacionMasivaPreciosTest extends TestCase
             ->assertOk()
             ->assertSee('Presentaciones');
     }
+
+    public function test_rechaza_aplicar_sin_categoria_ni_seleccion_ni_bandera_todas(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        app(ActualizacionMasivaPreciosService::class)->aplicar(null, [], 10, 100, null, aplicarATodas: false);
+    }
 }

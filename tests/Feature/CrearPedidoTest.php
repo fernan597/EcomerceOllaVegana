@@ -195,4 +195,25 @@ class CrearPedidoTest extends TestCase
             ->assertDontSee('Calle Secreta 999')
             ->assertDontSee('Cliente Privado');
     }
+
+    public function test_mensajes_de_validacion_max_salen_en_espanol(): void
+    {
+        $categoria = Categoria::factory()->create();
+        $producto = Producto::factory()->create(['categoria_id' => $categoria->id]);
+        $pres = Presentacion::factory()->create(['producto_id' => $producto->id, 'precio' => 5000]);
+
+        $response = $this->post(route('checkout.store'), [
+            'nombre_cliente' => str_repeat('a', 130),
+            'telefono' => '2625 51-4696',
+            'tipo_entrega' => Pedido::ENTREGA_RETIRO,
+            'items' => [
+                ['producto_id' => $producto->id, 'presentacion_id' => $pres->id, 'cantidad' => 1],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors('nombre_cliente');
+        $mensaje = session('errors')->first('nombre_cliente');
+        $this->assertStringNotContainsString('validation.max', $mensaje);
+        $this->assertStringContainsString('120 caracteres', $mensaje);
+    }
 }

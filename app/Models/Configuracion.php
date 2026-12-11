@@ -25,6 +25,9 @@ class Configuracion extends Model
         'texto_como_comprar',
         'pedido_minimo',
         'logo',
+        'carousel_imagen_1',
+        'carousel_imagen_2',
+        'carousel_imagen_3',
     ];
 
     protected $casts = [
@@ -94,5 +97,31 @@ class Configuracion extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Resuelve la imagen de un slide del carrusel (1, 2 o 3):
+     * 1) Subida desde /admin/configuracion (WebP 900px)
+     * 2) Archivo local en storage/app/public/carousel/slide-{n}.{webp,jpg,jpeg,png}
+     * 3) Fallback por defecto mientras no haya foto propia.
+     */
+    public function carouselImagenUrl(int $numero, string $fallback): string
+    {
+        $campo = 'carousel_imagen_' . $numero;
+        $desdePanel = Categoria::resolverUrlImagenVariante($this->{$campo} ?? null, 900);
+
+        if ($desdePanel !== null) {
+            return $desdePanel;
+        }
+
+        $disk = Storage::disk('public');
+        foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
+            $ruta = "carousel/slide-{$numero}.{$ext}";
+            if ($disk->exists($ruta)) {
+                return $disk->url($ruta);
+            }
+        }
+
+        return $fallback;
     }
 }

@@ -96,7 +96,7 @@
         >
             {{-- Foto 900px --}}
             <div class="bg-sage-100">
-                <x-imagen-producto :producto="$producto" :size="900" :lazy="false" :configuracion="$configuracion" class="h-full" />
+                <x-imagen-producto :producto="$producto" :size="900" :lazy="false" :compacto="false" :configuracion="$configuracion" class="h-full" />
             </div>
 
             {{-- Detalle y compra --}}

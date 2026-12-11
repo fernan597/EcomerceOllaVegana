@@ -141,13 +141,14 @@ class ActualizarPreciosPage extends Page implements HasForms
             return;
         }
 
-        [$categoriaId, $presentacionIds] = $this->resolverAlcance($estado);
+        [$categoriaId, $presentacionIds, $aplicarATodas] = $this->resolverAlcance($estado);
 
         $preview = app(ActualizacionMasivaPreciosService::class)->previsualizar(
             categoriaId: $categoriaId,
             presentacionIds: $presentacionIds,
             porcentaje: $porcentaje,
             redondeo: (int) ($estado['redondeo'] ?? 100),
+            aplicarATodas: $aplicarATodas,
         );
 
         $this->vistaPrevia = $preview->all();
@@ -173,7 +174,7 @@ class ActualizarPreciosPage extends Page implements HasForms
             ->modalSubmitActionLabel('Sí, actualizar precios')
             ->action(function (): void {
                 $estado = $this->form->getState();
-                [$categoriaId, $presentacionIds] = $this->resolverAlcance($estado);
+                [$categoriaId, $presentacionIds, $aplicarATodas] = $this->resolverAlcance($estado);
 
                 $cambio = app(ActualizacionMasivaPreciosService::class)->aplicar(
                     categoriaId: $categoriaId,
@@ -181,6 +182,7 @@ class ActualizarPreciosPage extends Page implements HasForms
                     porcentaje: (float) $estado['porcentaje'],
                     redondeo: (int) $estado['redondeo'],
                     userId: auth()->id(),
+                    aplicarATodas: $aplicarATodas,
                 );
 
                 $this->limpiarVistaPrevia();
@@ -211,20 +213,20 @@ class ActualizarPreciosPage extends Page implements HasForms
     }
 
     /**
-     * @return array{0: ?int, 1: ?array<int, int>}
+     * @return array{0: ?int, 1: ?array<int, int>, 2: bool}
      */
     protected function resolverAlcance(array $estado): array
     {
         $alcance = $estado['alcance'] ?? 'todas';
 
         if ($alcance === 'categoria') {
-            return [(int) $estado['categoria_id'], null];
+            return [(int) $estado['categoria_id'], null, false];
         }
 
         if ($alcance === 'seleccion') {
-            return [null, array_map('intval', $estado['presentacion_ids'] ?? [])];
+            return [null, array_map('intval', $estado['presentacion_ids'] ?? []), false];
         }
 
-        return [null, null];
+        return [null, null, true];
     }
 }

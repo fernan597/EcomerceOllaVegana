@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Configuracion;
+use App\Services\ImageService;
 use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -10,6 +11,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ConfiguracionPage extends Page implements HasForms
 {
@@ -45,6 +47,9 @@ class ConfiguracionPage extends Page implements HasForms
             'texto_como_comprar',
             'pedido_minimo',
             'logo',
+            'carousel_imagen_1',
+            'carousel_imagen_2',
+            'carousel_imagen_3',
         ]));
     }
 
@@ -112,6 +117,56 @@ class ConfiguracionPage extends Page implements HasForms
                             ->label('Cómo comprar (paso a paso)')
                             ->rows(5)
                             ->maxLength(2000),
+                    ]),
+
+                Forms\Components\Section::make('Fotos del carrusel principal (Home)')
+                    ->description('Subí hasta 3 fotos propias (se recortan en 4:3 y se optimizan a WebP automáticamente). También podés copiarlas manualmente en storage/app/public/carousel/ como slide-1.jpg, slide-2.jpg y slide-3.jpg.')
+                    ->columns(3)
+                    ->schema([
+                        Forms\Components\FileUpload::make('carousel_imagen_1')
+                            ->label('Foto 1 (Clásicos)')
+                            ->disk('public')
+                            ->directory('carousel')
+                            ->image()
+                            ->imageEditor()
+                            ->imageEditorAspectRatios(['4:3'])
+                            ->imageCropAspectRatio('4:3')
+                            ->maxSize(5120)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->saveUploadedFileUsing(
+                                fn (TemporaryUploadedFile $file): string => app(ImageService::class)
+                                    ->guardarDesdeUploadedFile($file, 'carousel')
+                            ),
+
+                        Forms\Components\FileUpload::make('carousel_imagen_2')
+                            ->label('Foto 2 (Presentaciones)')
+                            ->disk('public')
+                            ->directory('carousel')
+                            ->image()
+                            ->imageEditor()
+                            ->imageEditorAspectRatios(['4:3'])
+                            ->imageCropAspectRatio('4:3')
+                            ->maxSize(5120)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->saveUploadedFileUsing(
+                                fn (TemporaryUploadedFile $file): string => app(ImageService::class)
+                                    ->guardarDesdeUploadedFile($file, 'carousel')
+                            ),
+
+                        Forms\Components\FileUpload::make('carousel_imagen_3')
+                            ->label('Foto 3 (Parrillada y más)')
+                            ->disk('public')
+                            ->directory('carousel')
+                            ->image()
+                            ->imageEditor()
+                            ->imageEditorAspectRatios(['4:3'])
+                            ->imageCropAspectRatio('4:3')
+                            ->maxSize(5120)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->saveUploadedFileUsing(
+                                fn (TemporaryUploadedFile $file): string => app(ImageService::class)
+                                    ->guardarDesdeUploadedFile($file, 'carousel')
+                            ),
                     ]),
             ])
             ->statePath('data');

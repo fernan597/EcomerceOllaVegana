@@ -44,9 +44,14 @@ class ActualizacionMasivaPreciosService
      *     diferencia: int
      * }>
      */
-    public function previsualizar(?int $categoriaId, ?array $presentacionIds, float $porcentaje, int $redondeo = 100): Collection
-    {
-        return $this->construirConsulta($categoriaId, $presentacionIds)
+    public function previsualizar(
+        ?int $categoriaId,
+        ?array $presentacionIds,
+        float $porcentaje,
+        int $redondeo = 100,
+        bool $aplicarATodas = false,
+    ): Collection {
+        return $this->construirConsulta($categoriaId, $presentacionIds, $aplicarATodas)
             ->with(['producto.categoria'])
             ->get()
             ->map(function (Presentacion $pres) use ($porcentaje, $redondeo): array {
@@ -77,9 +82,10 @@ class ActualizacionMasivaPreciosService
         float $porcentaje,
         int $redondeo = 100,
         ?int $userId = null,
+        bool $aplicarATodas = false,
     ): CambioPrecio {
-        $cambio = DB::transaction(function () use ($categoriaId, $presentacionIds, $porcentaje, $redondeo, $userId): CambioPrecio {
-            $presentaciones = $this->construirConsulta($categoriaId, $presentacionIds)->get();
+        $cambio = DB::transaction(function () use ($categoriaId, $presentacionIds, $porcentaje, $redondeo, $userId, $aplicarATodas): CambioPrecio {
+            $presentaciones = $this->construirConsulta($categoriaId, $presentacionIds, $aplicarATodas)->get();
 
             foreach ($presentaciones as $pres) {
                 $nuevoPrecio = $this->calcularNuevoPrecio((int) $pres->precio, $porcentaje, $redondeo);
@@ -106,8 +112,14 @@ class ActualizacionMasivaPreciosService
     /**
      * @param  array<int, int>|null  $presentacionIds
      */
-    protected function construirConsulta(?int $categoriaId, ?array $presentacionIds): Builder
+    protected function construirConsulta(?int $categoriaId, ?array $presentacionIds, bool $aplicarATodas = false): Builder
     {
+        $tieneSeleccion = $presentacionIds !== null && count($presentacionIds) > 0;
+
+        if (! $tieneSeleccion && $categoriaId === null && ! $aplicarATodas) {
+            throw new InvalidArgumentException('Indicá una categoría, una selección de presentaciones o habilitar aplicarATodas.');
+        }
+
         $query = Presentacion::query()
             ->join('productos', 'productos.id', '=', 'presentaciones.producto_id')
             ->join('categorias', 'categorias.id', '=', 'productos.categoria_id')
@@ -116,7 +128,7 @@ class ActualizacionMasivaPreciosService
             ->orderBy('productos.orden')
             ->orderBy('presentaciones.orden');
 
-        if ($presentacionIds !== null && count($presentacionIds) > 0) {
+        if ($tieneSeleccion) {
             $query->whereIn('presentaciones.id', array_map('intval', $presentacionIds));
         } elseif ($categoriaId !== null) {
             $query->where('productos.categoria_id', $categoriaId);

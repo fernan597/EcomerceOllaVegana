@@ -13,30 +13,39 @@ export default {
         extend: {
             colors: {
                 sage: {
-                    50: '#F4F7F1',
-                    100: '#E6ECE0',
-                    200: '#CDD9C2',
-                    300: '#AABF99',
-                    400: '#859E72',
-                    500: '#657856', // Verde principal del logo
-                    600: '#546546',
-                    700: '#3D4B33',
-                    800: '#2A3623', // Verde oscuro interior de la olla
-                    900: '#1D2618',
+                    50: '#F4F8EF',
+                    100: '#E6F0DC',
+                    200: '#CEE1BB',
+                    300: '#AFCB93',
+                    400: '#8AB068',
+                    500: '#6B8E4E', // Verde pistacho/oliva luminoso artesanal
+                    600: '#56753C',
+                    700: '#425B2E',
+                    800: '#334624',
+                    900: '#2C3325', // Texto cálido marrón-oliva (nunca negro frío)
+                },
+                honey: {
+                    50: '#FFF9EC',
+                    100: '#FDEECC',
+                    200: '#FADA96',
+                    300: '#F2C05C',
+                    400: '#E5A032', // Mostaza miel alegre
+                    500: '#CF881E',
                 },
                 terracotta: {
-                    50: '#FBF4EF',
-                    100: '#F5E4D7',
-                    400: '#C48157',
-                    500: '#A8643B', // Terracota de la olla
-                    600: '#8F522E',
-                    700: '#723F22',
+                    50: '#FDF3EE',
+                    100: '#F9E1D4',
+                    200: '#F2C1A8',
+                    400: '#D97B54',
+                    500: '#C45B33', // Terracota barro (precios y CTAs)
+                    600: '#A64723',
+                    700: '#84371A',
                 },
                 cream: {
-                    50: '#FDFBF7',
-                    100: '#FAF5E8', // Fondo crema cálido
-                    200: '#F3E9D2',
-                    300: '#F8EFC4', // Crema vainilla de la tipografía del logo
+                    50: '#FFFDF9',  // Blanco marfil luminoso
+                    100: '#FAF3E6', // Fondo crema cálido artesanal
+                    200: '#F2E4CC',
+                    300: '#EAD3AE',
                 },
             },
             fontFamily: {
@@ -45,8 +54,8 @@ export default {
                 script: ['"Dancing Script"', 'cursive'],
             },
             boxShadow: {
-                soft: '0 10px 30px -10px rgba(42, 54, 35, 0.08)',
-                card: '0 4px 20px -4px rgba(42, 54, 35, 0.07)',
+                soft: '0 14px 36px -12px rgba(66, 91, 46, 0.12)',
+                card: '0 6px 22px -6px rgba(66, 91, 46, 0.09)',
             },
         },
     },

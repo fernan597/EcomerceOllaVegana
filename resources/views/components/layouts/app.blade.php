@@ -12,10 +12,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#657856">
+    <meta name="theme-color" content="#6B8E4E">
 
     <title>{{ $tituloPagina }}</title>
     <meta name="description" content="{{ $metaDescription }}">
+    @if ($config->logoUrl())
+        <link rel="icon" type="image/png" href="{{ $config->logoUrl() }}">
+    @endif
 
     {{-- Open Graph / WhatsApp & Instagram previews --}}
     <meta property="og:locale" content="es_AR">
@@ -46,44 +49,42 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col bg-cream-50 text-sage-900 font-sans antialiased selection:bg-sage-200 selection:text-sage-900 overflow-x-hidden">
+<body class="min-h-screen flex flex-col bg-cream-100 text-sage-900 font-sans antialiased selection:bg-honey-200 selection:text-sage-900 overflow-x-hidden">
 
-    {{-- Barra de anuncios superior (adaptada a la operación real) --}}
-    <div class="bg-sage-800 text-cream-300 text-xs sm:text-sm py-2 px-4 text-center font-medium tracking-wide">
+    {{-- Barra de anuncios superior cálida --}}
+    <div class="bg-sage-600 text-cream-50 text-xs sm:text-sm py-2 px-4 text-center font-medium tracking-wide">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <span class="inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-sage-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18-3 3m3-3 3 3m-3 15-3-3m3 3 3-3M3 12h18m-18 0 3-3m-3 3 3 3m15-3-3-3m3 3-3 3" />
-                </svg>
+                <span class="h-1.5 w-1.5 rounded-full bg-honey-300"></span>
                 Comidas congeladas 100% veganas
             </span>
-            <span class="hidden sm:inline text-sage-500">•</span>
-            <span class="inline-flex items-center gap-1.5 text-white">
+            <span class="hidden sm:inline text-sage-300">•</span>
+            <span class="inline-flex items-center gap-1.5 text-honey-100 font-semibold">
                 Envíos a coordinar por WhatsApp
             </span>
             @if ($config->pedido_minimo)
-                <span class="hidden md:inline text-sage-500">•</span>
-                <span class="hidden md:inline text-cream-300">
+                <span class="hidden md:inline text-sage-300">•</span>
+                <span class="hidden md:inline text-cream-100">
                     Pedido mínimo {{ formato_ars($config->pedido_minimo) }}
                 </span>
             @endif
         </div>
     </div>
 
-    {{-- Header sticky --}}
+    {{-- Header sticky luminoso --}}
     <header
         x-data="{ menuAbierto: false }"
-        class="sticky top-0 z-40 bg-cream-50/90 backdrop-blur-md border-b border-sage-200/70 transition-all"
+        class="sticky top-0 z-40 bg-cream-50/95 backdrop-blur-md border-b border-cream-200 transition-all"
     >
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-[72px] sm:h-20 gap-3">
+            <div class="flex items-center justify-between h-20 sm:h-24 gap-3">
                 {{-- Botón menú móvil --}}
                 <button
                     type="button"
                     @click="menuAbierto = !menuAbierto"
                     :aria-expanded="menuAbierto.toString()"
                     aria-label="Abrir menú"
-                    class="lg:hidden p-2 -ml-2 rounded-xl text-sage-800 hover:bg-sage-100 transition"
+                    class="lg:hidden p-2 -ml-2 rounded-xl text-sage-700 hover:bg-sage-50 transition"
                 >
                     <svg x-show="!menuAbierto" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -94,8 +95,8 @@
                 </button>
 
                 {{-- Logo artesanal + marca --}}
-                <a href="{{ route('catalogo.index') }}" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-                    <x-logo :configuracion="$config" size="w-11 h-11 sm:w-12 sm:h-12 group-hover:scale-105 transition-transform duration-300" />
+                <a href="{{ route('catalogo.index') }}" class="flex items-center gap-3 sm:gap-4 group min-w-0">
+                    <x-logo :configuracion="$config" size="h-16 sm:h-20 group-hover:scale-105 transition-transform duration-300" />
                     <div class="flex flex-col min-w-0">
                         <span class="font-serif font-bold text-base sm:text-xl tracking-tight text-sage-800 leading-none truncate">
                             LA OLLA VEGANA
@@ -107,34 +108,34 @@
                 </a>
 
                 {{-- Links de navegación Desktop --}}
-                <nav class="hidden lg:flex items-center gap-8 text-sm font-medium text-sage-700">
+                <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold text-sage-700">
                     <a
                         href="{{ route('catalogo.index') }}#catalogo"
-                        class="hover:text-terracotta-600 transition {{ request()->routeIs('catalogo.index') ? 'text-sage-900 font-semibold' : '' }}"
+                        class="hover:text-terracotta-500 transition {{ request()->routeIs('catalogo.index') ? 'text-sage-900' : '' }}"
                     >
                         Catálogo
                     </a>
                     <a
                         href="{{ route('catalogo.index') }}#como-funciona"
-                        class="hover:text-terracotta-600 transition"
+                        class="hover:text-terracotta-500 transition"
                     >
                         Cómo funciona
                     </a>
                     <a
                         href="{{ route('paginas.como-comprar') }}"
-                        class="hover:text-terracotta-600 transition {{ request()->routeIs('paginas.como-comprar') ? 'text-terracotta-600 font-semibold' : '' }}"
+                        class="hover:text-terracotta-500 transition {{ request()->routeIs('paginas.como-comprar') ? 'text-terracotta-600' : '' }}"
                     >
                         Envíos y horarios
                     </a>
                 </nav>
 
-                {{-- Botón Carrito --}}
-                <div class="flex items-center gap-2 shrink-0">
+                {{-- Carrito + Log in discreto al costado --}}
+                <div class="flex items-center gap-3 shrink-0">
                     <button
                         type="button"
                         x-data
                         @click="$store.cart ? $store.cart.abrirDrawer() : $dispatch('olla:open-cart')"
-                        class="relative inline-flex items-center gap-2 bg-sage-500 hover:bg-sage-600 text-cream-50 px-3.5 sm:px-4 py-2.5 rounded-full font-semibold text-sm shadow-sm transition active:scale-95"
+                        class="relative inline-flex items-center gap-2 bg-sage-500 hover:bg-sage-600 text-white px-3.5 sm:px-4 py-2.5 rounded-full font-semibold text-sm shadow-sm transition active:scale-95"
                         aria-label="Abrir mi pedido"
                     >
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -143,9 +144,22 @@
                         <span class="hidden sm:inline">Mi Pedido</span>
                         <span
                             x-text="$store.cart ? $store.cart.totalUnidades : 0"
-                            class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold bg-cream-300 text-sage-900 rounded-full"
+                            class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold bg-honey-200 text-sage-900 rounded-full"
                         >0</span>
+                        <span
+                            x-show="$store.cart && $store.cart.totalUnidades > 0"
+                            x-cloak
+                            x-text="$store.cart ? $store.cart.subtotalFormateado : ''"
+                            class="text-xs font-bold text-honey-100 border-l border-white/25 pl-2"
+                        ></span>
                     </button>
+
+                    <a
+                        href="{{ url('/admin') }}"
+                        class="hidden sm:inline text-xs font-medium text-sage-500 hover:text-sage-800 transition pl-1"
+                    >
+                        Log in
+                    </a>
                 </div>
             </div>
         </div>
@@ -155,16 +169,19 @@
             x-show="menuAbierto"
             x-cloak
             x-transition.opacity.duration.150ms
-            class="lg:hidden bg-cream-50 border-t border-sage-200 px-4 pt-2 pb-4 space-y-1 shadow-lg"
+            class="lg:hidden bg-cream-50 border-t border-cream-200 px-4 pt-2 pb-4 space-y-1 shadow-lg"
         >
-            <a href="{{ route('catalogo.index') }}#catalogo" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-100 transition">
+            <a href="{{ route('catalogo.index') }}#catalogo" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-50 transition">
                 Catálogo completo
             </a>
-            <a href="{{ route('catalogo.index') }}#como-funciona" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-100 transition">
+            <a href="{{ route('catalogo.index') }}#como-funciona" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-50 transition">
                 Cómo funciona
             </a>
-            <a href="{{ route('paginas.como-comprar') }}" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-100 transition">
+            <a href="{{ route('paginas.como-comprar') }}" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-sage-800 hover:bg-sage-50 transition">
                 Cómo comprar, envíos y horarios
+            </a>
+            <a href="{{ url('/admin') }}" @click="menuAbierto = false" class="block px-3 py-2.5 rounded-xl text-xs font-medium text-sage-500 hover:text-sage-800 hover:bg-sage-50 transition border-t border-cream-200 mt-1 pt-3">
+                Log in
             </a>
         </div>
     </header>
@@ -174,40 +191,40 @@
         {{ $slot }}
     </main>
 
-    {{-- Footer --}}
-    <footer class="mt-14 bg-sage-900 text-sage-200 pt-12 pb-8">
+    {{-- Footer cálido artesanal (con margen inferior para que nada quede pisado) --}}
+    <footer class="mt-14 bg-sage-700 text-cream-100 pt-12 pb-20 sm:pb-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-sage-800">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-sage-600/80">
                 {{-- Marca --}}
                 <div class="space-y-2.5">
-                    <div class="flex items-center gap-3">
-                        <x-logo :configuracion="$config" size="w-11 h-11" />
+                    <div class="flex items-center gap-3.5">
+                        <x-logo :configuracion="$config" size="h-20" />
                         <div>
-                            <p class="font-serif font-bold text-lg text-cream-300 leading-none">LA OLLA VEGANA</p>
-                            <p class="font-script text-xl text-terracotta-400 leading-none mt-1">By Ceci</p>
+                            <p class="font-serif font-bold text-lg text-cream-50 leading-none">LA OLLA VEGANA</p>
+                            <p class="font-script text-xl text-honey-200 leading-none mt-1">By Ceci</p>
                         </div>
                     </div>
-                    <p class="text-xs text-sage-300 leading-relaxed max-w-xs">
+                    <p class="text-xs text-sage-100/90 leading-relaxed max-w-xs">
                         Comidas congeladas artesanales 100% veganas. Armás tu pedido acá y lo enviás directo por WhatsApp.
                     </p>
                 </div>
 
                 {{-- Enlaces y horarios --}}
                 <div>
-                    <h4 class="font-semibold text-white text-sm mb-3">Entregas y Retiros</h4>
-                    <ul class="space-y-2 text-xs text-sage-300">
+                    <h4 class="font-semibold text-cream-50 text-sm mb-3">Entregas y Retiros</h4>
+                    <ul class="space-y-2 text-xs text-sage-100/90">
                         <li class="flex items-start gap-2">
-                            <span class="text-terracotta-400 font-bold">•</span>
-                            <span><strong class="text-cream-300">Envíos a coordinar</strong> — el total del pedido no incluye envío.</span>
+                            <span class="text-honey-300 font-bold">•</span>
+                            <span><strong class="text-honey-100">Envíos a coordinar</strong> — el total del pedido no incluye envío.</span>
                         </li>
                         @if (filled($config->horarios))
                             <li class="flex items-start gap-2">
-                                <span class="text-terracotta-400 font-bold">•</span>
+                                <span class="text-honey-300 font-bold">•</span>
                                 <span class="whitespace-pre-line">{{ $config->horarios }}</span>
                             </li>
                         @endif
                         <li>
-                            <a href="{{ route('paginas.como-comprar') }}" class="inline-flex items-center gap-1 text-cream-300 hover:text-white underline underline-offset-2 transition">
+                            <a href="{{ route('paginas.como-comprar') }}" class="inline-flex items-center gap-1 text-honey-200 hover:text-white underline underline-offset-2 transition">
                                 Ver cómo comprar y horarios →
                             </a>
                         </li>
@@ -216,7 +233,7 @@
 
                 {{-- Contacto directo --}}
                 <div>
-                    <h4 class="font-semibold text-white text-sm mb-3">Contacto directo</h4>
+                    <h4 class="font-semibold text-cream-50 text-sm mb-3">Contacto directo</h4>
                     <div class="flex flex-wrap gap-2.5">
                         @if ($config->whatsappEfectivo() !== '')
                             <a
@@ -234,7 +251,7 @@
                                 href="{{ $instagramHref }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-2 bg-sage-800 hover:bg-sage-700 border border-sage-700 text-cream-300 px-4 py-2.5 rounded-full text-xs font-semibold transition"
+                                class="inline-flex items-center gap-2 bg-sage-600 hover:bg-sage-500 border border-sage-400/40 text-cream-50 px-4 py-2.5 rounded-full text-xs font-semibold transition"
                             >
                                 <span>Instagram {{ $config->instagram }}</span>
                             </a>
@@ -243,12 +260,33 @@
                 </div>
             </div>
 
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sage-400">
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sage-200">
                 <p>&copy; {{ date('Y') }} {{ $config->nombre_negocio }}. Todos los derechos reservados.</p>
-                <p class="text-sage-300">Precios en ARS · Envíos a coordinar</p>
+                <div class="flex items-center gap-4">
+                    <p class="text-honey-100">Precios en ARS · Envíos a coordinar</p>
+                    <a href="{{ url('/admin') }}" class="text-sage-200 hover:text-white underline underline-offset-2 transition">
+                        Log in
+                    </a>
+                </div>
             </div>
         </div>
     </footer>
+
+    {{-- Botón flotante oficial de WhatsApp (solo ícono en desktop para no tapar contenido) --}}
+    @if ($config->whatsappEfectivo() !== '')
+        <a
+            href="{{ $whatsappHref }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Consultar por WhatsApp"
+            aria-label="Consultar por WhatsApp"
+            class="hidden sm:flex fixed bottom-5 right-5 z-40 h-13 w-13 h-[52px] w-[52px] items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-lg ring-2 ring-white transition hover:scale-105"
+        >
+            <svg class="h-7 w-7 fill-current" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M16.002 3.2c-7.06 0-12.8 5.74-12.8 12.8 0 2.26.59 4.47 1.71 6.41L3.1 28.9l6.66-1.75a12.74 12.74 0 0 0 6.24 1.63h.01c7.06 0 12.8-5.74 12.8-12.8 0-3.42-1.33-6.63-3.75-9.05A12.72 12.72 0 0 0 16.002 3.2Zm0 23.43h-.01a10.6 10.6 0 0 1-5.41-1.48l-.39-.23-3.95 1.04 1.06-3.85-.25-.4a10.6 10.6 0 0 1-1.63-5.65c0-5.87 4.78-10.64 10.65-10.64 2.84 0 5.52 1.11 7.53 3.12a10.57 10.57 0 0 1 3.11 7.53c0 5.87-4.78 10.66-10.71 10.66Zm5.84-7.97c-.32-.16-1.89-.93-2.19-1.04-.29-.11-.51-.16-.72.16-.21.32-.83 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.38-.26-.63-.53-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.67 0 1.57 1.15 3.09 1.31 3.31.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37Z"/>
+            </svg>
+        </a>
+    @endif
 
     <x-carrito-drawer :configuracion="$config" />
     @stack('modals')

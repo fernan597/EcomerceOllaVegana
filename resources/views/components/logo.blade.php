@@ -12,7 +12,7 @@
     <img
         src="{{ $logoUrl }}"
         alt="{{ $config->nombre_negocio }}"
-        {{ $attributes->merge(['class' => $size . ' rounded-2xl object-cover shadow-sm ring-1 ring-sage-200 bg-sage-500 shrink-0']) }}
+        {{ $attributes->merge(['class' => $size . ' w-auto object-contain shrink-0']) }}
     />
 @else
     <div

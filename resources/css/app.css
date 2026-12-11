@@ -8,7 +8,7 @@
     }
 
     body {
-        @apply bg-cream-50 text-sage-900 font-sans antialiased selection:bg-sage-200 selection:text-sage-900;
+        @apply bg-cream-100 text-sage-900 font-sans antialiased selection:bg-honey-200 selection:text-sage-900;
     }
 
     [x-cloak] {

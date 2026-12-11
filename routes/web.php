@@ -13,4 +13,6 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.in
 Route::post('/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('checkout.store');
-Route::get('/pedido/{codigo}', [CheckoutController::class, 'enviado'])->name('pedidos.enviado');
+Route::get('/pedido/{codigo}', [CheckoutController::class, 'enviado'])
+    ->middleware('throttle:30,1')
+    ->name('pedidos.enviado');

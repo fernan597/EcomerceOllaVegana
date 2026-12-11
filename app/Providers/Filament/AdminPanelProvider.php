@@ -30,6 +30,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('La Olla Vegana')
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('4.5rem')
             ->colors([
                 'primary' => Color::hex('#3F5B2A'),
                 'warning' => Color::hex('#E09A2B'),

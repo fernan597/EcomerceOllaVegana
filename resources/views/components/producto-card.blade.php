@@ -68,7 +68,7 @@
             this.$dispatch('olla:open-product', this.producto);
         }
     }"
-    class="group flex flex-col overflow-hidden rounded-3xl border border-sage-200/70 bg-white shadow-card hover:shadow-soft transition-all duration-300"
+    class="group flex flex-col overflow-hidden rounded-3xl border border-cream-200 bg-cream-50 shadow-card hover:shadow-soft hover:border-sage-300/80 transition-all duration-300"
 >
     {{-- Foto 4:3 + botón ojo vista rápida --}}
     <div class="relative">
@@ -132,7 +132,7 @@
                         >
                             <span>{{ $pres->nombre }}</span>
                             <span
-                                :class="presentacionId === {{ $pres->id }} ? 'text-cream-300' : 'text-terracotta-600'"
+                                :class="presentacionId === {{ $pres->id }} ? 'text-honey-200' : 'text-terracotta-600'"
                                 class="font-bold"
                             >
                                 {{ formato_ars($pres->precio) }}
@@ -171,19 +171,19 @@
                         <button
                             type="button"
                             @click="if (cantidad > 1) cantidad--"
-                            class="flex h-9 w-8 items-center justify-center rounded-l-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                            class="flex h-11 w-11 items-center justify-center rounded-l-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition"
                             aria-label="Restar cantidad"
                         >
                             −
                         </button>
                         <span
                             x-text="cantidad"
-                            class="w-6 text-center text-xs font-bold text-sage-900 select-none"
+                            class="w-7 text-center text-sm font-bold text-sage-900 select-none"
                         >1</span>
                         <button
                             type="button"
                             @click="if (cantidad < 99) cantidad++"
-                            class="flex h-9 w-8 items-center justify-center rounded-r-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                            class="flex h-11 w-11 items-center justify-center rounded-r-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition"
                             aria-label="Sumar cantidad"
                         >
                             +
@@ -197,7 +197,7 @@
                         :class="agregado
                             ? 'bg-terracotta-500 text-white'
                             : 'bg-sage-500 hover:bg-sage-600 text-white'"
-                        class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-50"
+                        class="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span x-show="!agregado">+ Agregar</span>
                         <span x-show="agregado" x-cloak>✓ Agregado</span>

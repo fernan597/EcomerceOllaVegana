@@ -1,9 +1,19 @@
 @php
     $indiceBusqueda = [];
+    $ordenIds = [];
+    $productosOrdenados = collect();
+    $metaCategorias = [];
     $totalProductos = 0;
+
     foreach ($categorias as $cat) {
+        $metaCategorias[$cat->slug] = [
+            'nombre' => $cat->nombre,
+            'nota' => $cat->nota,
+        ];
         foreach ($cat->productos as $prod) {
             $totalProductos++;
+            $ordenIds[] = $prod->id;
+            $productosOrdenados->push($prod);
             $indiceBusqueda[$prod->id] = [
                 'cat' => $cat->slug,
                 'texto' => mb_strtolower(
@@ -15,33 +25,38 @@
 
     $slides = [
         [
-            'etiqueta' => 'Cocina artesanal 100% vegetal',
+            'etiqueta' => '01 · Clásicos para tu freezer',
             'titulo' => 'Comida casera vegana,',
             'destacado' => 'lista en tu freezer.',
-            'subtitulo' => $configuracion->mensaje_bienvenida ?: 'Empanadas, pizzas, hamburguesas, milanesas y más. Elaboración artesanal, lista para calentar y disfrutar.',
-            'cta_texto' => 'Ver catálogo',
+            'subtitulo' => $configuracion->mensaje_bienvenida ?: 'Empanadas, pizzas, hamburguesas y milanesas 100% veganas. Elaboración casera lista para calentar y disfrutar.',
+            'sello' => 'Listo en 10 min · Del freezer al plato',
+            'cta_texto' => 'Armar mi pedido',
             'cta_url' => '#catalogo',
-            'imagen' => 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=1400&q=80',
+            'imagen' => $configuracion->carouselImagenUrl(1, 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=1000&q=80'),
         ],
         [
-            'etiqueta' => 'Directo del freezer a tu mesa',
-            'titulo' => 'Resolvé tus comidas',
-            'destacado' => 'en pocos minutos.',
-            'subtitulo' => 'Elegí por docena, media docena, kilo o unidad. Armás tu pedido acá y lo enviás directo por WhatsApp.',
-            'cta_texto' => 'Explorar sabores',
+            'etiqueta' => '02 · Por docena, 1/2 docena o kg',
+            'titulo' => 'Resolvé toda tu semana',
+            'destacado' => 'con sabor casero.',
+            'subtitulo' => 'Elegí hamburguesas de legumbres, milanesas, bifes, nuggets y tofu en la presentación que mejor te rinda.',
+            'sello' => 'Sin conservantes · Hecho en lotes chicos',
+            'cta_texto' => 'Armar mi pedido',
             'cta_url' => '#catalogo',
-            'imagen' => 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1400&q=80',
+            'imagen' => $configuracion->carouselImagenUrl(2, 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=80'),
         ],
         [
-            'etiqueta' => 'Envíos a coordinar · Retiro disponible',
+            'etiqueta' => '03 · Parrillada, escabeches y humus',
             'titulo' => 'Hecho a mano,',
             'destacado' => '100% plant-based.',
-            'subtitulo' => 'Sin conservantes ni ultraprocesados. Consultá horarios y zonas de entrega o coordiná tu retiro por WhatsApp.',
-            'cta_texto' => 'Cómo comprar y horarios',
-            'cta_url' => route('paginas.como-comprar'),
-            'imagen' => 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1400&q=80',
+            'subtitulo' => 'Parrillada completa para compartir, sándwiches de miga, escabeches de 350cc y humus de 250cc listos para tu mesa.',
+            'sello' => '100% vegetal · Sabor artesanal',
+            'cta_texto' => 'Armar mi pedido',
+            'cta_url' => '#catalogo',
+            'imagen' => $configuracion->carouselImagenUrl(3, 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1000&q=80'),
         ],
     ];
+
+    $instagramHref = $configuracion->instagramUrl();
 @endphp
 
 <x-layouts.app :configuracion="$configuracion">
@@ -49,7 +64,16 @@
         x-data="{
             busqueda: '',
             categoriaActiva: 'todas',
+            porPagina: 9,
+            paginaActual: 1,
             indice: @js($indiceBusqueda),
+            ordenIds: @js($ordenIds),
+            metaCategorias: @js($metaCategorias),
+            init() {
+                this.$watch('busqueda', () => {
+                    this.paginaActual = 1;
+                });
+            },
             normalizar(str) {
                 return (str || '')
                     .toString()
@@ -68,38 +92,66 @@
                 if (!q) return true;
                 return this.normalizar(entry.texto).includes(q);
             },
-            categoriaVisible(slug) {
-                if (this.categoriaActiva !== 'todas' && this.categoriaActiva !== slug) {
-                    return false;
-                }
-                const q = this.normalizar(this.busqueda);
-                if (!q) return true;
-                return Object.values(this.indice).some(
-                    entry => entry.cat === slug && this.normalizar(entry.texto).includes(q)
-                );
+            get idsFiltrados() {
+                return this.ordenIds.filter(id => this.coincideProducto(id));
+            },
+            get totalFiltrados() {
+                return this.idsFiltrados.length;
+            },
+            get totalPaginas() {
+                return Math.max(1, Math.ceil(this.totalFiltrados / this.porPagina));
+            },
+            get idsPaginaActual() {
+                const inicio = (this.paginaActual - 1) * this.porPagina;
+                return this.idsFiltrados.slice(inicio, inicio + this.porPagina);
+            },
+            get inicioRango() {
+                return this.totalFiltrados === 0 ? 0 : ((this.paginaActual - 1) * this.porPagina) + 1;
+            },
+            get finRango() {
+                return Math.min(this.paginaActual * this.porPagina, this.totalFiltrados);
             },
             get hayResultados() {
-                return Object.keys(this.indice).some(id => this.coincideProducto(id));
+                return this.totalFiltrados > 0;
             },
-            seleccionarCategoria(slug) {
-                this.categoriaActiva = slug;
+            get tituloCatalogo() {
+                if (this.categoriaActiva === 'todas') return 'Todos los productos';
+                return this.metaCategorias[this.categoriaActiva]?.nombre || 'Catálogo';
+            },
+            get notaCategoriaActiva() {
+                if (this.categoriaActiva === 'todas') return null;
+                return this.metaCategorias[this.categoriaActiva]?.nota || null;
+            },
+            estaVisibleEnPagina(id) {
+                return this.idsPaginaActual.includes(id);
+            },
+            scrollAlCatalogo() {
                 this.$nextTick(() => {
-                    const el = slug === 'todas'
-                        ? document.getElementById('catalogo')
-                        : (document.getElementById('cat-' + slug) || document.getElementById('catalogo'));
+                    const el = document.getElementById('catalogo');
                     if (el) {
-                        const top = el.getBoundingClientRect().top + window.scrollY - 104;
+                        const top = el.getBoundingClientRect().top + window.scrollY - 96;
                         window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
                     }
                 });
             },
+            irAPagina(pagina) {
+                if (pagina < 1 || pagina > this.totalPaginas) return;
+                this.paginaActual = pagina;
+                this.scrollAlCatalogo();
+            },
+            seleccionarCategoria(slug) {
+                this.categoriaActiva = slug;
+                this.paginaActual = 1;
+                this.scrollAlCatalogo();
+            },
             limpiarFiltros() {
                 this.busqueda = '';
                 this.categoriaActiva = 'todas';
+                this.paginaActual = 1;
             }
         }"
     >
-        {{-- ==================== 1. CAROUSEL HERO PROFESIONAL ==================== --}}
+        {{-- ==================== 1. HERO CAROUSEL EDITORIAL LUMINOSO ==================== --}}
         <section
             x-data="{
                 slides: @js($slides),
@@ -144,152 +196,190 @@
             @mouseleave="pausado = false"
             @touchstart.passive="onTouchStart($event)"
             @touchend.passive="onTouchEnd($event)"
-            class="relative overflow-hidden bg-sage-800 text-cream-50"
-            aria-label="Destacados de La Olla Vegana"
+            class="relative overflow-hidden bg-gradient-to-br from-cream-100 via-cream-50 to-sage-50"
+            aria-label="Presentación de La Olla Vegana"
         >
-            <div class="relative h-[380px] sm:h-[440px] lg:h-[500px] w-full">
-                <template x-for="(slide, idx) in slides" :key="idx">
-                    <div
-                        x-show="actual === idx"
-                        x-transition:enter="transition ease-out duration-500"
-                        x-transition:enter-start="opacity-0 scale-[1.02]"
-                        x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="transition ease-in duration-300"
-                        x-transition:leave-start="opacity-100"
-                        x-transition:leave-end="opacity-0"
-                        class="absolute inset-0"
-                    >
-                        {{-- Imagen de fondo con fallback sólido a sage --}}
-                        <img
-                            :src="slide.imagen"
-                            :alt="slide.titulo + ' ' + slide.destacado"
-                            class="h-full w-full object-cover"
-                            onerror="this.style.display='none'"
-                        />
-                        {{-- Overlay editorial de alto contraste --}}
-                        <div class="absolute inset-0 bg-gradient-to-r from-sage-900/90 via-sage-900/65 to-sage-900/25"></div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-sage-900/60 via-transparent to-transparent"></div>
+            {{-- Detalles botánicos muy suaves en las esquinas --}}
+            <svg class="pointer-events-none absolute -top-12 -left-12 h-56 w-56 text-sage-200/50" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true">
+                <path d="M35,160 C25,85 80,28 165,30 C160,112 108,168 35,160 Z"/>
+            </svg>
+            <svg class="pointer-events-none absolute -bottom-10 -right-10 h-64 w-64 text-honey-200/45" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true">
+                <path d="M165,40 C175,115 120,172 35,170 C40,88 92,32 165,40 Z"/>
+            </svg>
 
-                        {{-- Contenido del slide --}}
-                        <div class="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center">
-                            <div class="max-w-2xl space-y-4 sm:space-y-5">
-                                <div class="inline-flex items-center gap-2 bg-sage-800/80 backdrop-blur-sm border border-cream-300/30 text-cream-300 px-3.5 py-1.5 rounded-full text-xs font-medium">
-                                    <span x-text="slide.etiqueta"></span>
-                                    <span class="text-sage-400">•</span>
-                                    <span class="font-script text-sm text-cream-100">By Ceci</span>
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:pt-12 sm:pb-20">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                    {{-- Columna izquierda: texto editorial --}}
+                    <div class="lg:col-span-6 space-y-5">
+                        <div class="inline-flex items-center gap-2 rounded-full bg-honey-100/90 border border-honey-200 px-3.5 py-1.5 text-xs font-bold text-sage-800 shadow-xs">
+                            <span class="h-2 w-2 rounded-full bg-sage-500"></span>
+                            <span x-text="slides[actual].etiqueta"></span>
+                            <span class="text-terracotta-400">•</span>
+                            <span class="font-script text-base text-terracotta-600 leading-none">By Ceci</span>
+                        </div>
+
+                        <h1 class="font-serif text-3xl sm:text-5xl font-bold leading-[1.08] text-sage-900">
+                            <span x-text="slides[actual].titulo"></span>
+                            <span class="block text-terracotta-500 mt-1" x-text="slides[actual].destacado"></span>
+                        </h1>
+
+                        <p class="text-sm sm:text-base text-sage-700 leading-relaxed max-w-xl" x-text="slides[actual].subtitulo"></p>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <a
+                                :href="slides[actual].cta_url"
+                                class="inline-flex items-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-6 py-3 text-sm sm:text-base font-semibold shadow-soft transition hover:-translate-y-0.5"
+                            >
+                                <span x-text="slides[actual].cta_texto"></span>
+                                <span aria-hidden="true">→</span>
+                            </a>
+                            <a
+                                href="{{ route('paginas.como-comprar') }}"
+                                class="inline-flex items-center gap-2 rounded-full bg-cream-50 hover:bg-white border border-sage-300 text-sage-800 px-5 py-3 text-sm font-semibold shadow-xs transition"
+                            >
+                                Envíos y horarios
+                            </a>
+                        </div>
+
+                        {{-- Accesos rápidos a rubros populares --}}
+                        <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-semibold text-sage-600">Populares:</span>
+                            @foreach (['empanadas' => 'Empanadas', 'pizzas' => 'Pizzas', 'milanesas' => 'Milanesas', 'parrillada' => 'Parrillada'] as $slugRapido => $labelRapido)
+                                <button
+                                    type="button"
+                                    @click="seleccionarCategoria('{{ $slugRapido }}')"
+                                    class="rounded-full bg-cream-50/90 hover:bg-sage-500 hover:text-white border border-cream-300 px-3 py-1 font-semibold text-sage-700 transition"
+                                >
+                                    {{ $labelRapido }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Columna derecha: postal fotográfica en carousel --}}
+                    <div class="lg:col-span-6 relative">
+                        <div class="relative aspect-[16/11] sm:aspect-[4/3] w-full overflow-hidden rounded-[2rem] border-4 border-cream-50 bg-sage-100 shadow-soft">
+                            <template x-for="(slide, idx) in slides" :key="idx">
+                                <div
+                                    x-show="actual === idx"
+                                    x-transition:enter="transition ease-out duration-500"
+                                    x-transition:enter-start="opacity-0 scale-[1.03]"
+                                    x-transition:enter-end="opacity-100 scale-100"
+                                    x-transition:leave="transition ease-in duration-300"
+                                    x-transition:leave-start="opacity-100"
+                                    x-transition:leave-end="opacity-0"
+                                    class="absolute inset-0"
+                                >
+                                    <img
+                                        :src="slide.imagen"
+                                        :alt="slide.titulo + ' ' + slide.destacado"
+                                        class="h-full w-full object-cover"
+                                        onerror="this.style.display='none'"
+                                    />
+                                    <div class="absolute inset-0 bg-gradient-to-t from-sage-900/45 via-transparent to-transparent"></div>
                                 </div>
+                            </template>
 
-                                <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] text-cream-50">
-                                    <span x-text="slide.titulo"></span>
-                                    <span class="block text-cream-300 mt-1" x-text="slide.destacado"></span>
-                                </h1>
+                            {{-- Sello flotante cálido --}}
+                            <div class="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-2 rounded-full bg-cream-50/95 backdrop-blur-sm px-3.5 py-1.5 text-xs font-bold text-sage-800 shadow-sm border border-cream-200">
+                                <span class="h-2 w-2 rounded-full bg-honey-400"></span>
+                                <span x-text="slides[actual].sello"></span>
+                            </div>
 
-                                <p class="text-sm sm:text-base lg:text-lg text-sage-100/95 max-w-xl leading-relaxed" x-text="slide.subtitulo"></p>
+                            {{-- Flechas del carousel --}}
+                            <button
+                                type="button"
+                                @click="anterior(); iniciarAutoplay()"
+                                aria-label="Imagen anterior"
+                                class="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
+                            >
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                @click="siguiente(); iniciarAutoplay()"
+                                aria-label="Imagen siguiente"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
+                            >
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                                </svg>
+                            </button>
 
-                                <div class="flex flex-wrap items-center gap-3 pt-1">
-                                    <a
-                                        :href="slide.cta_url"
-                                        class="inline-flex items-center gap-2 bg-terracotta-500 hover:bg-terracotta-600 text-white px-6 py-3 rounded-full text-sm sm:text-base font-semibold shadow-lg transition transform hover:-translate-y-0.5"
-                                    >
-                                        <span x-text="slide.cta_texto"></span>
-                                        <span aria-hidden="true">→</span>
-                                    </a>
-                                    <a
-                                        href="{{ route('paginas.como-comprar') }}"
-                                        class="inline-flex items-center gap-2 bg-cream-50/15 hover:bg-cream-50/25 backdrop-blur-sm border border-cream-300/35 text-cream-50 px-5 py-3 rounded-full text-sm font-semibold transition"
-                                    >
-                                        Envíos y horarios
-                                    </a>
-                                </div>
+                            {{-- Indicadores tipo píldora --}}
+                            <div class="absolute bottom-3.5 inset-x-0 z-20 flex items-center justify-center gap-2">
+                                <template x-for="(slide, idx) in slides" :key="'dot-' + idx">
+                                    <button
+                                        type="button"
+                                        @click="irA(idx)"
+                                        :aria-label="'Ir a diapositiva ' + (idx + 1)"
+                                        :class="actual === idx ? 'w-7 bg-honey-300' : 'w-2.5 bg-cream-50/75 hover:bg-white'"
+                                        class="h-2.5 rounded-full shadow-xs transition-all duration-300"
+                                    ></button>
+                                </template>
                             </div>
                         </div>
                     </div>
-                </template>
-
-                {{-- Flechas laterales (desktop/tablet) --}}
-                <button
-                    type="button"
-                    @click="anterior(); iniciarAutoplay()"
-                    aria-label="Imagen anterior"
-                    class="hidden sm:flex absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-sage-900/55 hover:bg-sage-900/80 border border-cream-300/25 text-cream-50 backdrop-blur-sm transition"
-                >
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                    </svg>
-                </button>
-                <button
-                    type="button"
-                    @click="siguiente(); iniciarAutoplay()"
-                    aria-label="Imagen siguiente"
-                    class="hidden sm:flex absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-sage-900/55 hover:bg-sage-900/80 border border-cream-300/25 text-cream-50 backdrop-blur-sm transition"
-                >
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                    </svg>
-                </button>
-
-                {{-- Indicadores inferiores --}}
-                <div class="absolute bottom-5 inset-x-0 z-20 flex items-center justify-center gap-2">
-                    <template x-for="(slide, idx) in slides" :key="'dot-' + idx">
-                        <button
-                            type="button"
-                            @click="irA(idx)"
-                            :aria-label="'Ir a diapositiva ' + (idx + 1)"
-                            :class="actual === idx ? 'w-8 bg-cream-300' : 'w-2.5 bg-cream-50/45 hover:bg-cream-50/75'"
-                            class="h-2.5 rounded-full transition-all duration-300"
-                        ></button>
-                    </template>
                 </div>
+            </div>
+
+            {{-- Onda orgánica separadora hacia los pasos --}}
+            <div class="relative -mb-px leading-none text-cream-50" aria-hidden="true">
+                <svg viewBox="0 0 1440 54" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-7 sm:h-10" preserveAspectRatio="none">
+                    <path d="M0 24C240 56 480 0 720 26C960 52 1200 8 1440 30V54H0V24Z" fill="currentColor"/>
+                </svg>
             </div>
         </section>
 
         {{-- ==================== 2. PASOS PARA COMPRAR (ABAJO DEL CAROUSEL) ==================== --}}
-        <section id="como-funciona" class="bg-cream-100 border-b border-sage-200/70 py-8 sm:py-10">
+        <section id="como-funciona" class="bg-cream-50 border-b border-cream-200 py-8 sm:py-10">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
                     <div>
-                        <span class="text-terracotta-500 font-semibold text-[11px] uppercase tracking-wider">Simple y rápido</span>
-                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-sage-900">
+                        <span class="font-script text-xl text-terracotta-500">Simple y sin vueltas</span>
+                        <h2 class="font-serif text-2xl font-bold text-sage-900">
                             ¿Cómo hacer tu pedido?
                         </h2>
                     </div>
-                    <a href="{{ route('paginas.como-comprar') }}" class="text-xs font-semibold text-sage-700 hover:text-terracotta-600 underline underline-offset-2 transition">
+                    <a href="{{ route('paginas.como-comprar') }}" class="text-xs font-bold text-sage-700 hover:text-terracotta-600 underline underline-offset-2 transition">
                         Ver horarios y zonas de envío →
                     </a>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-                    <div class="flex items-start gap-4 rounded-2xl bg-white p-4 sm:p-5 border border-sage-200/70 shadow-card">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-100 font-serif text-lg font-bold text-sage-700">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 relative">
+                    <div class="flex items-start gap-4 rounded-3xl bg-cream-100/75 p-5 border border-cream-200">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-500 font-serif text-lg font-bold text-white shadow-xs">
                             1
                         </div>
                         <div>
                             <h3 class="font-serif text-base font-bold text-sage-900">Elegís tus favoritos</h3>
-                            <p class="mt-0.5 text-xs sm:text-[13px] text-sage-600 leading-relaxed">
+                            <p class="mt-1 text-xs sm:text-[13px] text-sage-700 leading-relaxed">
                                 Recorré las categorías, seleccioná presentación y cantidad y sumalos a tu pedido.
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex items-start gap-4 rounded-2xl bg-white p-4 sm:p-5 border border-sage-200/70 shadow-card">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-100 font-serif text-lg font-bold text-terracotta-600">
+                    <div class="flex items-start gap-4 rounded-3xl bg-honey-50/80 p-5 border border-honey-200/80">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-honey-400 font-serif text-lg font-bold text-sage-900 shadow-xs">
                             2
                         </div>
                         <div>
                             <h3 class="font-serif text-base font-bold text-sage-900">Enviás por WhatsApp</h3>
-                            <p class="mt-0.5 text-xs sm:text-[13px] text-sage-600 leading-relaxed">
+                            <p class="mt-1 text-xs sm:text-[13px] text-sage-700 leading-relaxed">
                                 Completás tus datos y se abre WhatsApp listo para coordinar envío o retiro con Ceci.
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex items-start gap-4 rounded-2xl bg-white p-4 sm:p-5 border border-sage-200/70 shadow-card">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream-200 font-serif text-lg font-bold text-sage-800">
+                    <div class="flex items-start gap-4 rounded-3xl bg-terracotta-50/75 p-5 border border-terracotta-200/70">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-terracotta-500 font-serif text-lg font-bold text-white shadow-xs">
                             3
                         </div>
                         <div>
                             <h3 class="font-serif text-base font-bold text-sage-900">Calentás y disfrutás</h3>
-                            <p class="mt-0.5 text-xs sm:text-[13px] text-sage-600 leading-relaxed">
+                            <p class="mt-1 text-xs sm:text-[13px] text-sage-700 leading-relaxed">
                                 Comida 100% vegana y casera lista en tu freezer para resolver cualquier comida.
                             </p>
                         </div>
@@ -301,7 +391,7 @@
         {{-- ==================== 3. CATÁLOGO: CATEGORÍAS A LA IZQUIERDA + TARJETAS AL COSTADO ==================== --}}
         <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
             {{-- Barra móvil (< lg): buscador + chips horizontales sticky --}}
-            <div class="lg:hidden sticky top-[72px] z-30 -mx-4 px-4 py-3 mb-6 bg-cream-50/95 backdrop-blur-md border-b border-sage-200/70 space-y-2.5">
+            <div class="lg:hidden sticky top-[72px] z-30 -mx-4 px-4 py-3 mb-6 bg-cream-100/95 backdrop-blur-md border-b border-cream-200 space-y-2.5">
                 <div class="relative">
                     <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sage-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -311,7 +401,7 @@
                         x-model.debounce.120ms="busqueda"
                         placeholder="Buscá empanadas, pizzas, milanesas..."
                         aria-label="Buscar productos"
-                        class="w-full rounded-full border border-sage-200 bg-white py-2.5 pl-10 pr-9 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
+                        class="w-full rounded-full border border-cream-300 bg-cream-50 py-2.5 pl-10 pr-9 text-sm text-sage-900 placeholder:text-sage-600/80 focus:border-sage-500 focus:ring-sage-500"
                     />
                     <button
                         type="button"
@@ -329,7 +419,7 @@
                         @click="seleccionarCategoria('todas')"
                         :class="categoriaActiva === 'todas'
                             ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
-                            : 'bg-white text-sage-700 border-sage-200'"
+                            : 'bg-cream-50 text-sage-800 border-cream-300'"
                         class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
                     >
                         Todos
@@ -341,13 +431,13 @@
                             @click="seleccionarCategoria('{{ $categoria->slug }}')"
                             :class="categoriaActiva === '{{ $categoria->slug }}'
                                 ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
-                                : 'bg-white text-sage-700 border-sage-200'"
+                                : 'bg-cream-50 text-sage-800 border-cream-300'"
                             class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
                         >
                             <span>{{ $categoria->nombre }}</span>
                             @if ($categoria->nota)
                                 <span
-                                    :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-cream-300 text-sage-900' : 'bg-terracotta-100 text-terracotta-700'"
+                                    :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-honey-200 text-sage-900' : 'bg-honey-100 text-terracotta-700'"
                                     class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
                                 >
                                     {{ $categoria->nota }}
@@ -362,10 +452,10 @@
             <div class="lg:flex lg:items-start lg:gap-8">
                 {{-- Sidebar izquierdo sticky (categorías una abajo de la otra) --}}
                 <aside class="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-24">
-                    <div class="rounded-3xl border border-sage-200/70 bg-white p-5 shadow-card space-y-5">
+                    <div class="rounded-3xl border border-cream-200 bg-cream-50 p-5 shadow-card space-y-5">
                         {{-- Buscador --}}
                         <div>
-                            <label for="buscador-catalogo" class="block text-xs font-bold uppercase tracking-wider text-sage-500 mb-2">
+                            <label for="buscador-catalogo" class="block text-xs font-bold uppercase tracking-wider text-sage-600 mb-2">
                                 Buscar producto
                             </label>
                             <div class="relative">
@@ -377,7 +467,7 @@
                                     type="search"
                                     x-model.debounce.120ms="busqueda"
                                     placeholder="Empanadas, pizza, tofu..."
-                                    class="w-full rounded-2xl border border-sage-200 bg-cream-50 py-2.5 pl-10 pr-8 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:bg-white focus:ring-sage-500 transition"
+                                    class="w-full rounded-2xl border border-cream-300 bg-cream-100/60 py-2.5 pl-10 pr-8 text-sm text-sage-900 placeholder:text-sage-600/80 focus:border-sage-500 focus:bg-white focus:ring-sage-500 transition"
                                 />
                                 <button
                                     type="button"
@@ -390,24 +480,30 @@
                             </div>
                         </div>
 
-                        {{-- Lista vertical de categorías --}}
+                        {{-- Lista vertical completa de las 13 categorías (sin recortar ni ocultar scroll) --}}
                         <nav aria-label="Categorías del catálogo">
-                            <p class="text-xs font-bold uppercase tracking-wider text-sage-500 mb-2.5">
-                                Categorías
+                            <p class="text-xs font-bold uppercase tracking-wider text-sage-600 mb-2">
+                                Categorías ({{ $categorias->count() }})
                             </p>
-                            <ul class="space-y-1 max-h-[calc(100vh-17rem)] overflow-y-auto pr-1 no-scrollbar">
+                            <ul class="space-y-0.5">
                                 <li>
                                     <button
                                         type="button"
                                         @click="seleccionarCategoria('todas')"
                                         :class="categoriaActiva === 'todas'
                                             ? 'bg-sage-500 text-white shadow-sm font-semibold'
-                                            : 'text-sage-700 hover:bg-sage-50 hover:text-sage-900 font-medium'"
-                                        class="w-full flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-sm transition"
+                                            : 'text-sage-800 hover:bg-sage-50 hover:text-sage-900 font-medium'"
+                                        class="w-full flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-[13px] transition"
                                     >
-                                        <span>Todos los productos</span>
+                                        <span class="flex items-center gap-2">
+                                            <span
+                                                :class="categoriaActiva === 'todas' ? 'bg-honey-300' : 'bg-sage-300'"
+                                                class="h-1.5 w-1.5 rounded-full"
+                                            ></span>
+                                            <span>Todos los productos</span>
+                                        </span>
                                         <span
-                                            :class="categoriaActiva === 'todas' ? 'bg-sage-700/70 text-cream-300' : 'bg-sage-100 text-sage-600'"
+                                            :class="categoriaActiva === 'todas' ? 'bg-sage-700/60 text-honey-100' : 'bg-cream-100 text-sage-700'"
                                             class="rounded-full px-2 py-0.5 text-[11px] font-bold"
                                         >{{ $totalProductos }}</span>
                                     </button>
@@ -420,14 +516,18 @@
                                             @click="seleccionarCategoria('{{ $categoria->slug }}')"
                                             :class="categoriaActiva === '{{ $categoria->slug }}'
                                                 ? 'bg-sage-500 text-white shadow-sm font-semibold'
-                                                : 'text-sage-700 hover:bg-sage-50 hover:text-sage-900 font-medium'"
-                                            class="w-full flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-sm transition"
+                                                : 'text-sage-800 hover:bg-sage-50 hover:text-sage-900 font-medium'"
+                                            class="w-full flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-[13px] transition"
                                         >
-                                            <span class="flex items-center gap-1.5 min-w-0">
+                                            <span class="flex items-center gap-2 min-w-0">
+                                                <span
+                                                    :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-honey-300' : 'bg-sage-300'"
+                                                    class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                                ></span>
                                                 <span class="truncate">{{ $categoria->nombre }}</span>
                                                 @if ($categoria->nota)
                                                     <span
-                                                        :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-cream-300 text-sage-900' : 'bg-terracotta-100 text-terracotta-700'"
+                                                        :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-honey-200 text-sage-900' : 'bg-honey-100 text-terracotta-700'"
                                                         class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
                                                     >
                                                         {{ $categoria->nota }}
@@ -435,7 +535,7 @@
                                                 @endif
                                             </span>
                                             <span
-                                                :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-sage-700/70 text-cream-300' : 'bg-sage-100 text-sage-600'"
+                                                :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-sage-700/60 text-honey-100' : 'bg-cream-100 text-sage-700'"
                                                 class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
                                             >{{ $categoria->productos->count() }}</span>
                                         </button>
@@ -446,66 +546,176 @@
                     </div>
                 </aside>
 
-                {{-- Columna derecha: Tarjetas de productos --}}
+                {{-- Columna derecha: Destacado protagonista + Tarjetas por categoría --}}
                 <div class="flex-1 min-w-0 space-y-10">
-                    {{-- Destacado de la casa (visible sin filtros activos) --}}
+                    {{-- Banner protagonista para Destacado de la casa (solo en Todos, página 1 y sin búsqueda) --}}
                     @if ($destacados->isNotEmpty())
-                        <section x-show="categoriaActiva === 'todas' && busqueda.trim() === ''" x-transition.opacity>
-                            <div class="mb-4 flex items-end justify-between gap-2">
-                                <div>
-                                    <span class="text-terracotta-500 font-semibold text-xs uppercase tracking-wider">Recomendado</span>
-                                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900 mt-0.5">
-                                        Destacado de la casa
-                                    </h2>
-                                </div>
+                        <section x-show="categoriaActiva === 'todas' && busqueda.trim() === '' && paginaActual === 1" x-transition.opacity class="space-y-4">
+                            <div class="flex items-baseline gap-2.5">
+                                <span class="rounded-full bg-honey-200 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">
+                                    ★ Destacado de la casa
+                                </span>
+                                <span class="text-xs font-medium text-sage-600">Ideal para compartir</span>
                             </div>
 
-                            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                                @foreach ($destacados as $producto)
-                                    <x-producto-card :producto="$producto" :configuracion="$configuracion" />
-                                @endforeach
-                            </div>
+                            @foreach ($destacados as $destacado)
+                                @php
+                                    $presDest = $destacado->presentaciones->first(fn ($p) => $p->disponible) ?? $destacado->presentaciones->first();
+                                @endphp
+                                <div
+                                    x-data="{
+                                        cantidad: 1,
+                                        agregado: false,
+                                        agregarDestacado() {
+                                            @if ($presDest && $destacado->estaDisponibleParaCompra())
+                                                const item = {
+                                                    producto_id: {{ $destacado->id }},
+                                                    presentacion_id: {{ $presDest->id }},
+                                                    nombre_producto: @js($destacado->nombre),
+                                                    nombre_presentacion: @js($presDest->nombre),
+                                                    precio: {{ (int) $presDest->precio }},
+                                                    cantidad: this.cantidad,
+                                                    imagen: @js($destacado->urlImagen(400)),
+                                                    slug: @js($destacado->slug),
+                                                };
+                                                if (window.Alpine && Alpine.store('cart')) {
+                                                    Alpine.store('cart').agregar(item);
+                                                }
+                                                this.cantidad = 1;
+                                                this.agregado = true;
+                                                setTimeout(() => this.agregado = false, 1400);
+                                            @endif
+                                        }
+                                    }"
+                                    class="overflow-hidden rounded-3xl border border-honey-300/80 bg-gradient-to-br from-honey-50 via-cream-50 to-terracotta-50 shadow-soft grid grid-cols-1 md:grid-cols-12"
+                                >
+                                    <div class="md:col-span-5">
+                                        <x-imagen-producto :producto="$destacado" :size="900" :configuracion="$configuracion" :mostrarBadgeDestacado="false" :compacto="false" class="h-full" />
+                                    </div>
+                                    <div class="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-4">
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="font-script text-xl text-terracotta-500">Recomendación de Ceci</span>
+                                            </div>
+                                            <h3 class="mt-0.5 font-serif text-2xl sm:text-3xl font-bold text-sage-900">
+                                                {{ $destacado->nombre }}
+                                            </h3>
+                                            @if (filled($destacado->descripcion))
+                                                <p class="mt-2 text-sm sm:text-[15px] leading-relaxed text-sage-700">
+                                                    {{ $destacado->descripcion }}
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        @if ($presDest)
+                                            <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-honey-200/80">
+                                                <div>
+                                                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-sage-600">Precio</span>
+                                                    <span class="font-serif text-2xl sm:text-3xl font-bold text-terracotta-600">
+                                                        {{ formato_ars($presDest->precio) }}
+                                                    </span>
+                                                </div>
+
+                                                <div class="flex items-center gap-2.5">
+                                                    <div class="inline-flex items-center rounded-full border border-cream-300 bg-white">
+                                                        <button type="button" @click="if (cantidad > 1) cantidad--" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600">−</button>
+                                                        <span x-text="cantidad" class="w-7 text-center text-sm font-bold text-sage-900">1</span>
+                                                        <button type="button" @click="if (cantidad < 99) cantidad++" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600">+</button>
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        @click="agregarDestacado()"
+                                                        :class="agregado ? 'bg-sage-600' : 'bg-terracotta-500 hover:bg-terracotta-600'"
+                                                        class="rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition active:scale-95"
+                                                    >
+                                                        <span x-show="!agregado">+ Agregar al pedido</span>
+                                                        <span x-show="agregado" x-cloak>✓ Agregado</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
                         </section>
                     @endif
 
-                    {{-- Secciones por categoría en el orden exacto --}}
-                    @foreach ($categorias as $categoria)
-                        @if ($categoria->productos->isNotEmpty())
-                            <section
-                                id="cat-{{ $categoria->slug }}"
-                                x-show="categoriaVisible('{{ $categoria->slug }}')"
-                                class="scroll-mt-28"
-                            >
-                                <div class="mb-4 flex flex-wrap items-baseline gap-2.5 border-b border-sage-200/80 pb-2.5">
-                                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900">
-                                        {{ $categoria->nombre }}
-                                    </h2>
-                                    @if ($categoria->nota)
-                                        <span class="rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-bold text-terracotta-700">
-                                            {{ $categoria->nota }}
-                                        </span>
-                                    @endif
-                                    <span class="ml-auto text-xs font-medium text-sage-500">
-                                        {{ $categoria->productos->count() }} {{ $categoria->productos->count() === 1 ? 'producto' : 'productos' }}
-                                    </span>
-                                </div>
+                    {{-- Grilla paginada (9 productos por página, instantánea) --}}
+                    <section x-show="hayResultados" class="space-y-5">
+                        <div class="flex flex-wrap items-center gap-2.5 pb-2.5 border-b border-cream-300/80">
+                            <span class="h-6 w-1.5 rounded-full bg-sage-500"></span>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900" x-text="tituloCatalogo">
+                                Todos los productos
+                            </h2>
+                            <template x-if="notaCategoriaActiva">
+                                <span
+                                    class="rounded-full bg-honey-100 border border-honey-200 px-2.5 py-0.5 text-xs font-bold text-terracotta-700"
+                                    x-text="notaCategoriaActiva"
+                                ></span>
+                            </template>
+                            <span class="ml-auto text-xs font-semibold text-sage-600">
+                                Mostrando <span x-text="inicioRango"></span>–<span x-text="finRango"></span> de <span x-text="totalFiltrados"></span>
+                            </span>
+                        </div>
 
-                                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                                    @foreach ($categoria->productos as $producto)
-                                        <div x-show="coincideProducto({{ $producto->id }})">
-                                            <x-producto-card :producto="$producto" :configuracion="$configuracion" />
-                                        </div>
-                                    @endforeach
+                        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($productosOrdenados as $producto)
+                                <div x-show="estaVisibleEnPagina({{ $producto->id }})">
+                                    <x-producto-card :producto="$producto" :configuracion="$configuracion" />
                                 </div>
-                            </section>
-                        @endif
-                    @endforeach
+                            @endforeach
+                        </div>
+
+                        {{-- Controles de paginación --}}
+                        <nav
+                            x-show="totalPaginas > 1"
+                            x-cloak
+                            aria-label="Paginación de productos"
+                            class="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cream-200"
+                        >
+                            <button
+                                type="button"
+                                @click="irAPagina(paginaActual - 1)"
+                                :disabled="paginaActual <= 1"
+                                class="inline-flex h-10 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <span aria-hidden="true">←</span>
+                                <span>Anterior</span>
+                            </button>
+
+                            <div class="flex items-center gap-1.5">
+                                <template x-for="num in totalPaginas" :key="'pag-' + num">
+                                    <button
+                                        type="button"
+                                        @click="irAPagina(num)"
+                                        :aria-current="paginaActual === num ? 'page' : null"
+                                        :class="paginaActual === num
+                                            ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
+                                            : 'bg-cream-50 text-sage-800 border-cream-300 hover:bg-sage-50'"
+                                        class="h-10 min-w-[40px] rounded-full border px-3 text-sm font-bold transition"
+                                        x-text="num"
+                                    ></button>
+                                </template>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="irAPagina(paginaActual + 1)"
+                                :disabled="paginaActual >= totalPaginas"
+                                class="inline-flex h-10 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <span>Siguiente</span>
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        </nav>
+                    </section>
 
                     {{-- Estado vacío de búsqueda --}}
                     <div
                         x-show="!hayResultados"
                         x-cloak
-                        class="text-center py-14 px-6 bg-cream-100 rounded-3xl border border-sage-200/70"
+                        class="text-center py-14 px-6 bg-cream-50 rounded-3xl border border-cream-200 shadow-card"
                     >
                         <h3 class="font-serif text-xl font-bold text-sage-900">No encontramos ese producto</h3>
                         <p class="text-sage-600 text-sm mt-1 mb-5">
@@ -520,6 +730,63 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        {{-- ==================== 4. BANNER FULL-WIDTH CON IMAGEN FIJA Y TEXTO ADENTRO ==================== --}}
+        @php
+            $diskPublic = \Illuminate\Support\Facades\Storage::disk('public');
+            $bannerCeciUrl = 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1600&q=80';
+            foreach (['banner-ceci.webp', 'banner-ceci.jpg', 'banner-ceci.jpeg', 'banner-ceci.png'] as $candidato) {
+                if ($diskPublic->exists($candidato)) {
+                    $bannerCeciUrl = $diskPublic->url($candidato);
+                    break;
+                }
+            }
+        @endphp
+        <section class="relative w-full overflow-hidden bg-sage-800 mt-10 min-h-[320px] sm:min-h-[380px] flex items-center">
+            {{-- Imagen fija ocupando todo el ancho (sin recuadro ni bordes redondeados) --}}
+            <img
+                src="{{ $bannerCeciUrl }}"
+                alt="Cocina artesanal de {{ $configuracion->nombre_negocio }}"
+                loading="lazy"
+                class="absolute inset-0 h-full w-full object-cover object-center"
+                onerror="this.style.display='none'"
+            />
+            {{-- Contraste cálido para que las letras se lean siempre con claridad --}}
+            <div class="absolute inset-0 bg-sage-900/55"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-sage-900/85 via-sage-900/55 to-sage-900/35"></div>
+
+            {{-- Contenido centrado sobre la imagen --}}
+            <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-3 max-w-2xl">
+                    <span class="font-script text-2xl sm:text-3xl text-honey-200 drop-shadow">
+                        De la cocina de Ceci a tu freezer
+                    </span>
+                    <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight drop-shadow">
+                        Comida real, casera y 100% vegetal
+                    </h2>
+                    <p class="text-sm sm:text-base text-cream-50/95 leading-relaxed drop-shadow-sm">
+                        Elaboramos cada lote de forma artesanal para que siempre tengas opciones ricas y prácticas en casa. Seguinos en Instagram para ver novedades y disponibilidad de la semana.
+                    </p>
+                    <div class="pt-1 flex flex-wrap gap-2 text-xs font-semibold">
+                        <span class="rounded-full bg-sage-900/45 backdrop-blur-sm border border-cream-50/30 px-3.5 py-1.5 text-cream-50">✓ 100% Plant-Based</span>
+                        <span class="rounded-full bg-honey-400/25 backdrop-blur-sm border border-honey-200/45 px-3.5 py-1.5 text-honey-100">✓ Elaboración artesanal</span>
+                        <span class="rounded-full bg-sage-900/45 backdrop-blur-sm border border-cream-50/30 px-3.5 py-1.5 text-cream-50">✓ Envíos a coordinar</span>
+                    </div>
+                </div>
+
+                @if ($instagramHref)
+                    <a
+                        href="{{ $instagramHref }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-7 py-3.5 text-sm sm:text-base font-semibold shadow-lg transition hover:-translate-y-0.5"
+                    >
+                        <span>Seguinos {{ $configuracion->instagram }}</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                @endif
             </div>
         </section>
     </div>
