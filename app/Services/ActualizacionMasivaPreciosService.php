@@ -24,6 +24,10 @@ class ActualizacionMasivaPreciosService
             throw new InvalidArgumentException('El redondeo debe ser 50 o 100.');
         }
 
+        if ($porcentaje == 0.0 || $porcentaje < -99 || $porcentaje > 500) {
+            throw new InvalidArgumentException('El porcentaje debe ser distinto de 0 y estar entre -99% y 500%.');
+        }
+
         $bruto = $precioActual * (1 + ($porcentaje / 100));
         $redondeado = (int) (round($bruto / $redondeo) * $redondeo);
 

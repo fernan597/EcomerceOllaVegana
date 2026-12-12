@@ -28,20 +28,25 @@ class WhatsAppMessageBuilder
         if ($pedido->tipo_entrega === Pedido::ENTREGA_RETIRO) {
             $lineas[] = 'Entrega: Retiro';
         } else {
-            $direccion = trim((string) $pedido->direccion);
+            $direccion = $this->unaLinea((string) $pedido->direccion);
             $lineas[] = $direccion !== ''
                 ? "Entrega: Envío a coordinar – {$direccion}"
                 : 'Entrega: Envío a coordinar';
         }
 
-        $lineas[] = 'Nombre: ' . trim((string) $pedido->nombre_cliente);
+        $lineas[] = 'Nombre: ' . $this->unaLinea((string) $pedido->nombre_cliente);
 
-        $notas = trim((string) $pedido->notas);
+        $notas = $this->unaLinea((string) $pedido->notas);
         if ($notas !== '') {
             $lineas[] = 'Notas: ' . $notas;
         }
 
         return implode("\n", $lineas);
+    }
+
+    protected function unaLinea(string $texto): string
+    {
+        return trim((string) preg_replace('/[\r\n]+/', ' ', $texto));
     }
 
     /**

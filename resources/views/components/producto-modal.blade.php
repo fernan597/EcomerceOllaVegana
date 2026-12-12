@@ -124,10 +124,9 @@
                         />
                     </template>
                     <template x-if="!producto.imagen_900">
-                        <div class="relative flex h-full w-full flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-cream-100 via-honey-50 to-sage-100">
+                        <div class="relative flex h-full w-full items-center justify-center bg-gradient-to-br from-cream-100 via-honey-50 to-sage-100">
                             <div class="pointer-events-none absolute inset-0 opacity-30" style="background-image: radial-gradient(rgba(107,142,78,0.2) 1px, transparent 1px); background-size: 20px 20px;"></div>
-                            <x-logo :configuracion="$config" size="w-14 h-14 mb-3 ring-2 ring-sage-200" />
-                            <p class="relative z-10 font-serif text-2xl font-bold text-sage-900" x-text="producto.nombre"></p>
+                            <x-logo :configuracion="$config" size="h-20" />
                         </div>
                     </template>
 

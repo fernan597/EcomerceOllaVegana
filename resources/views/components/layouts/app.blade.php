@@ -135,7 +135,8 @@
                         type="button"
                         x-data
                         @click="$store.cart ? $store.cart.abrirDrawer() : $dispatch('olla:open-cart')"
-                        class="relative inline-flex items-center gap-2 bg-sage-500 hover:bg-sage-600 text-white px-3.5 sm:px-4 py-2.5 rounded-full font-semibold text-sm shadow-sm transition active:scale-95"
+                        :class="$store.cart && $store.cart.pulsando ? 'scale-105 ring-2 ring-honey-300' : ''"
+                        class="relative inline-flex items-center gap-2 bg-sage-500 hover:bg-sage-600 text-white px-3.5 sm:px-4 py-2.5 rounded-full font-semibold text-sm shadow-sm transition-all duration-200 active:scale-95"
                         aria-label="Abrir mi pedido"
                     >
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -191,8 +192,8 @@
         {{ $slot }}
     </main>
 
-    {{-- Footer cálido artesanal (con margen inferior para que nada quede pisado) --}}
-    <footer class="mt-14 bg-sage-700 text-cream-100 pt-12 pb-20 sm:pb-16">
+    {{-- Footer cálido artesanal (pegado a la foto full-width en la Home, con margen en páginas internas) --}}
+    <footer class="{{ request()->routeIs('catalogo.index') ? 'mt-0' : 'mt-14' }} bg-sage-700 text-cream-100 pt-12 pb-20 sm:pb-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-sage-600/80">
                 {{-- Marca --}}
@@ -262,12 +263,24 @@
 
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sage-200">
                 <p>&copy; {{ date('Y') }} {{ $config->nombre_negocio }}. Todos los derechos reservados.</p>
-                <div class="flex items-center gap-4">
+                <div class="flex flex-wrap items-center justify-center gap-4">
                     <p class="text-honey-100">Precios en ARS · Envíos a coordinar</p>
                     <a href="{{ url('/admin') }}" class="text-sage-200 hover:text-white underline underline-offset-2 transition">
                         Log in
                     </a>
                 </div>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-sage-600/50 text-center text-[11px] text-sage-200/80">
+                Desarrollado por
+                <a
+                    href="https://www.linkedin.com/in/fernando-garcia-68b869163/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-semibold text-cream-50 hover:text-honey-200 underline underline-offset-2 transition"
+                >
+                    Fernando Garcia
+                </a>
             </div>
         </div>
     </footer>

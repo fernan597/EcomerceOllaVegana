@@ -10,6 +10,7 @@ use App\Observers\CategoriaObserver;
 use App\Observers\ConfiguracionObserver;
 use App\Observers\PresentacionObserver;
 use App\Observers\ProductoObserver;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +22,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         Categoria::observe(CategoriaObserver::class);
         Producto::observe(ProductoObserver::class);
         Presentacion::observe(PresentacionObserver::class);

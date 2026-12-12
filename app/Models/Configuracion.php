@@ -58,13 +58,13 @@ class Configuracion extends Model
      */
     public function whatsappEfectivo(): string
     {
-        $desdePanel = limpiar_telefono_whatsapp($this->whatsapp);
+        $desdePanel = normalizar_telefono_argentina($this->whatsapp);
 
         if ($desdePanel !== '') {
             return $desdePanel;
         }
 
-        return limpiar_telefono_whatsapp((string) config('services.whatsapp.number', ''));
+        return normalizar_telefono_argentina((string) config('services.whatsapp.number', ''));
     }
 
     /**

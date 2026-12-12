@@ -15,10 +15,14 @@ class CheckoutRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $limpiarUnaLinea = static fn (mixed $v): mixed => is_string($v)
+            ? trim((string) preg_replace('/[\r\n]+/', ' ', $v))
+            : $v;
+
         $this->merge([
-            'nombre_cliente' => is_string($this->nombre_cliente) ? trim($this->nombre_cliente) : $this->nombre_cliente,
-            'telefono' => is_string($this->telefono) ? trim($this->telefono) : $this->telefono,
-            'direccion' => is_string($this->direccion) ? trim($this->direccion) : $this->direccion,
+            'nombre_cliente' => $limpiarUnaLinea($this->nombre_cliente),
+            'telefono' => $limpiarUnaLinea($this->telefono),
+            'direccion' => $limpiarUnaLinea($this->direccion),
             'notas' => is_string($this->notas) ? trim($this->notas) : $this->notas,
         ]);
     }
@@ -27,7 +31,17 @@ class CheckoutRequest extends FormRequest
     {
         return [
             'nombre_cliente' => ['required', 'string', 'min:2', 'max:120'],
-            'telefono' => ['required', 'string', 'min:6', 'max:40'],
+            'telefono' => [
+                'required',
+                'string',
+                'min:6',
+                'max:40',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (strlen(limpiar_telefono_whatsapp((string) $value)) < 8) {
+                        $fail('Ingresá un número de teléfono válido (al menos 8 dígitos).');
+                    }
+                },
+            ],
             'tipo_entrega' => ['required', Rule::in([Pedido::ENTREGA_ENVIO, Pedido::ENTREGA_RETIRO])],
             'direccion' => ['required_if:tipo_entrega,' . Pedido::ENTREGA_ENVIO, 'nullable', 'string', 'max:255'],
             'notas' => ['nullable', 'string', 'max:1000'],

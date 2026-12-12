@@ -95,11 +95,20 @@
     </div>
 
     <div class="flex flex-1 flex-col p-4 sm:p-5">
-        {{-- Categoría y título --}}
+        {{-- Categoría, indicador en pedido y título --}}
         <div class="mb-3">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-500">
-                {{ $producto->categoria?->nombre }}@if ($producto->categoria?->nota) · {{ $producto->categoria->nota }}@endif
-            </span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-500 truncate">
+                    {{ $producto->categoria?->nombre }}@if ($producto->categoria?->nota) · {{ $producto->categoria->nota }}@endif
+                </span>
+                <span
+                    x-show="$store.cart && $store.cart.cantidadDeProducto(producto.id) > 0"
+                    x-cloak
+                    class="shrink-0 rounded-full bg-sage-100 border border-sage-200 px-2 py-0.5 text-[10px] font-bold text-sage-800"
+                >
+                    En tu pedido: <span x-text="$store.cart ? $store.cart.cantidadDeProducto(producto.id) : 0"></span>
+                </span>
+            </div>
 
             <a
                 href="{{ route('catalogo.show', $producto->slug) }}"

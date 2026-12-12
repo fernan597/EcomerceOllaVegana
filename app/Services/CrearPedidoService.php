@@ -143,7 +143,15 @@ class CrearPedidoService
                     'cantidad' => $cantidad,
                 ];
             } else {
-                $agrupados[$clave]['cantidad'] = min(99, $agrupados[$clave]['cantidad'] + $cantidad);
+                $nuevaCantidad = $agrupados[$clave]['cantidad'] + $cantidad;
+
+                if ($nuevaCantidad > 99) {
+                    throw ValidationException::withMessages([
+                        'items' => 'La cantidad máxima por producto y presentación es 99 unidades.',
+                    ]);
+                }
+
+                $agrupados[$clave]['cantidad'] = $nuevaCantidad;
             }
         }
 

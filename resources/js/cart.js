@@ -12,7 +12,9 @@ export function registrarStoreCarrito(Alpine) {
         pedidoMinimo: null,
         toastVisible: false,
         toastMensaje: '',
+        pulsando: false,
         _toastTimer: null,
+        _pulsoTimer: null,
 
         init() {
             const cfg = window.__OLLA_CONFIG__ || {};
@@ -98,11 +100,27 @@ export function registrarStoreCarrito(Alpine) {
             }
 
             this.guardar();
+            this.animarPulso();
 
             const presTexto = item.nombre_presentacion && item.nombre_presentacion.toLowerCase() !== 'único' && item.nombre_presentacion.toLowerCase() !== 'unico'
                 ? ` (${item.nombre_presentacion})`
                 : '';
             this.mostrarToast(`Agregaste ${cantidad}x ${item.nombre_producto}${presTexto}`);
+        },
+
+        animarPulso() {
+            this.pulsando = true;
+            if (this._pulsoTimer) clearTimeout(this._pulsoTimer);
+            this._pulsoTimer = setTimeout(() => {
+                this.pulsando = false;
+            }, 380);
+        },
+
+        cantidadDeProducto(productoId) {
+            const id = Number(productoId);
+            return this.items
+                .filter((i) => i.producto_id === id)
+                .reduce((acc, i) => acc + i.cantidad, 0);
         },
 
         incrementar(key) {

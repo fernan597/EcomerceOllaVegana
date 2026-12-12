@@ -147,7 +147,7 @@ class CatalogoSeeder extends Seeder
         ];
 
         foreach ($catalogo as $catIndex => $catData) {
-            $categoria = Categoria::query()->updateOrCreate(
+            $categoria = Categoria::query()->firstOrCreate(
                 ['slug' => Str::slug($catData['nombre'])],
                 [
                     'nombre' => $catData['nombre'],
@@ -158,7 +158,7 @@ class CatalogoSeeder extends Seeder
             );
 
             foreach ($catData['productos'] as $prodIndex => $prodData) {
-                $producto = Producto::query()->updateOrCreate(
+                $producto = Producto::query()->firstOrCreate(
                     ['slug' => Str::slug($prodData['nombre'])],
                     [
                         'categoria_id' => $categoria->id,
@@ -171,7 +171,7 @@ class CatalogoSeeder extends Seeder
                 );
 
                 foreach ($prodData['presentaciones'] as $presIndex => [$presNombre, $presPrecio]) {
-                    Presentacion::query()->updateOrCreate(
+                    Presentacion::query()->firstOrCreate(
                         [
                             'producto_id' => $producto->id,
                             'nombre' => $presNombre,

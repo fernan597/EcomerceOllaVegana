@@ -10,8 +10,28 @@
             tipoEntrega: @js(old('tipo_entrega', \App\Models\Pedido::ENTREGA_ENVIO)),
             direccion: @js(old('direccion', '')),
             notas: @js(old('notas', '')),
+            tieneDatosGuardados: false,
             errorCliente: '',
             enviando: false,
+            init() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('olla_vegana_cliente_v1') || 'null');
+                    if (saved) {
+                        this.tieneDatosGuardados = true;
+                        if (!this.nombre && saved.nombre) this.nombre = saved.nombre;
+                        if (!this.telefono && saved.telefono) this.telefono = saved.telefono;
+                        if (!this.direccion && saved.direccion) this.direccion = saved.direccion;
+                        if (!@js(old('tipo_entrega') !== null) && saved.tipoEntrega) this.tipoEntrega = saved.tipoEntrega;
+                    }
+                } catch (e) {}
+            },
+            olvidarDatosGuardados() {
+                try { localStorage.removeItem('olla_vegana_cliente_v1'); } catch (e) {}
+                this.nombre = '';
+                this.telefono = '';
+                this.direccion = '';
+                this.tieneDatosGuardados = false;
+            },
             validarYEnviar(event) {
                 this.errorCliente = '';
 
@@ -44,6 +64,15 @@
                     event.preventDefault();
                     return;
                 }
+
+                try {
+                    localStorage.setItem('olla_vegana_cliente_v1', JSON.stringify({
+                        nombre: this.nombre.trim(),
+                        telefono: this.telefono.trim(),
+                        tipoEntrega: this.tipoEntrega,
+                        direccion: this.direccion.trim(),
+                    }));
+                } catch (e) {}
 
                 this.enviando = true;
             }
@@ -110,6 +139,22 @@
                         </ul>
                     </div>
                 @endif
+
+                {{-- Aviso de datos recordados para clientes recurrentes --}}
+                <div
+                    x-show="tieneDatosGuardados"
+                    x-cloak
+                    class="flex items-center justify-between gap-2 rounded-2xl bg-sage-50 border border-sage-200 px-4 py-2.5 text-xs text-sage-800"
+                >
+                    <span>Recordamos tus datos del último pedido para agilizar tu compra.</span>
+                    <button
+                        type="button"
+                        @click="olvidarDatosGuardados()"
+                        class="shrink-0 font-bold text-terracotta-600 hover:underline"
+                    >
+                        Borrar
+                    </button>
+                </div>
 
                 {{-- Error de validación en cliente --}}
                 <div

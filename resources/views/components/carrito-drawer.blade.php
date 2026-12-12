@@ -56,18 +56,27 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5" x-data="{ confirmando: false, timer: null }">
                         <button
                             type="button"
-                            x-show="$store.cart.items.length > 0"
-                            @click="$store.cart.vaciar()"
+                            x-show="$store.cart.items.length > 0 && !confirmando"
+                            @click="confirmando = true; clearTimeout(timer); timer = setTimeout(() => confirmando = false, 3500)"
                             class="rounded-full px-2.5 py-1 text-xs font-semibold text-sage-500 hover:bg-terracotta-50 hover:text-terracotta-600 transition"
                         >
                             Vaciar
                         </button>
                         <button
                             type="button"
-                            @click="$store.cart.cerrarDrawer()"
+                            x-show="$store.cart.items.length > 0 && confirmando"
+                            x-cloak
+                            @click="$store.cart.vaciar(); confirmando = false; clearTimeout(timer)"
+                            class="rounded-full bg-terracotta-500 px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-terracotta-600 transition"
+                        >
+                            ¿Vaciar todo? Confirmar
+                        </button>
+                        <button
+                            type="button"
+                            @click="confirmando = false; $store.cart.cerrarDrawer()"
                             aria-label="Cerrar pedido"
                             class="rounded-xl p-2 text-sage-500 hover:bg-sage-100 hover:text-sage-900 transition"
                         >

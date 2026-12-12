@@ -390,8 +390,8 @@
 
         {{-- ==================== 3. CATÁLOGO: CATEGORÍAS A LA IZQUIERDA + TARJETAS AL COSTADO ==================== --}}
         <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-            {{-- Barra móvil (< lg): buscador + chips horizontales sticky --}}
-            <div class="lg:hidden sticky top-[72px] z-30 -mx-4 px-4 py-3 mb-6 bg-cream-100/95 backdrop-blur-md border-b border-cream-200 space-y-2.5">
+            {{-- Barra móvil (< lg): buscador + chips horizontales sticky (top-20 alineado al header h-20) --}}
+            <div class="lg:hidden sticky top-20 z-30 -mx-4 px-4 py-3 mb-6 bg-cream-100/95 backdrop-blur-md border-b border-cream-200 space-y-2.5">
                 <div class="relative">
                     <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sage-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -684,7 +684,11 @@
                                 <span>Anterior</span>
                             </button>
 
-                            <div class="flex items-center gap-1.5">
+                            <span class="sm:hidden text-xs font-bold text-sage-700">
+                                Pág. <span x-text="paginaActual"></span> de <span x-text="totalPaginas"></span>
+                            </span>
+
+                            <div class="hidden sm:flex items-center gap-1.5">
                                 <template x-for="num in totalPaginas" :key="'pag-' + num">
                                     <button
                                         type="button"
@@ -744,8 +748,8 @@
                 }
             }
         @endphp
-        <section class="relative w-full overflow-hidden bg-sage-800 mt-10 min-h-[320px] sm:min-h-[380px] flex items-center">
-            {{-- Imagen fija ocupando todo el ancho (sin recuadro ni bordes redondeados) --}}
+        <section class="relative w-full overflow-hidden bg-sage-800 mt-10 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px] flex items-end">
+            {{-- Imagen fija protagonista a todo el ancho, sin oscurecer --}}
             <img
                 src="{{ $bannerCeciUrl }}"
                 alt="Cocina artesanal de {{ $configuracion->nombre_negocio }}"
@@ -753,27 +757,18 @@
                 class="absolute inset-0 h-full w-full object-cover object-center"
                 onerror="this.style.display='none'"
             />
-            {{-- Contraste cálido para que las letras se lean siempre con claridad --}}
-            <div class="absolute inset-0 bg-sage-900/55"></div>
-            <div class="absolute inset-0 bg-gradient-to-r from-sage-900/85 via-sage-900/55 to-sage-900/35"></div>
+            {{-- Degradado suave únicamente en el borde inferior para leer el título sin tapar la foto --}}
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-sage-900/75 via-sage-900/25 to-transparent"></div>
 
-            {{-- Contenido centrado sobre la imagen --}}
-            <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div class="space-y-3 max-w-2xl">
-                    <span class="font-script text-2xl sm:text-3xl text-honey-200 drop-shadow">
-                        De la cocina de Ceci a tu freezer
+            {{-- Texto mínimo alineado abajo --}}
+            <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <span class="font-script text-xl sm:text-2xl text-honey-200 drop-shadow">
+                        By Ceci
                     </span>
-                    <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight drop-shadow">
+                    <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow">
                         Comida real, casera y 100% vegetal
                     </h2>
-                    <p class="text-sm sm:text-base text-cream-50/95 leading-relaxed drop-shadow-sm">
-                        Elaboramos cada lote de forma artesanal para que siempre tengas opciones ricas y prácticas en casa. Seguinos en Instagram para ver novedades y disponibilidad de la semana.
-                    </p>
-                    <div class="pt-1 flex flex-wrap gap-2 text-xs font-semibold">
-                        <span class="rounded-full bg-sage-900/45 backdrop-blur-sm border border-cream-50/30 px-3.5 py-1.5 text-cream-50">✓ 100% Plant-Based</span>
-                        <span class="rounded-full bg-honey-400/25 backdrop-blur-sm border border-honey-200/45 px-3.5 py-1.5 text-honey-100">✓ Elaboración artesanal</span>
-                        <span class="rounded-full bg-sage-900/45 backdrop-blur-sm border border-cream-50/30 px-3.5 py-1.5 text-cream-50">✓ Envíos a coordinar</span>
-                    </div>
                 </div>
 
                 @if ($instagramHref)
@@ -781,7 +776,7 @@
                         href="{{ $instagramHref }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-7 py-3.5 text-sm sm:text-base font-semibold shadow-lg transition hover:-translate-y-0.5"
+                        class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-6 py-3 text-sm font-semibold shadow-lg transition hover:-translate-y-0.5"
                     >
                         <span>Seguinos {{ $configuracion->instagram }}</span>
                         <span aria-hidden="true">→</span>

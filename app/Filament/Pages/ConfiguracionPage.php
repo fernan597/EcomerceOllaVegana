@@ -180,7 +180,7 @@ class ConfiguracionPage extends Page implements HasForms
             $estado['pedido_minimo'] = null;
         }
 
-        $estado['whatsapp'] = limpiar_telefono_whatsapp($estado['whatsapp'] ?? '');
+        $estado['whatsapp'] = normalizar_telefono_argentina($estado['whatsapp'] ?? '');
 
         $config = $this->obtenerRegistro();
         $config->update($estado);
