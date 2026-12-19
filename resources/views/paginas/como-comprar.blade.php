@@ -36,7 +36,7 @@
                 </section>
             @endif
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div id="envios-horarios" class="grid grid-cols-1 gap-4 sm:grid-cols-2 scroll-mt-28">
                 <section class="rounded-2xl bg-cream-50 p-5 border border-sage-200/70">
                     <h2 class="font-serif text-xl font-bold text-sage-900">Envíos y retiros</h2>
                     <div class="mt-2 whitespace-pre-line text-sm leading-relaxed text-sage-700">
@@ -57,6 +57,60 @@
                     Pedido mínimo actual: <span class="text-terracotta-600 font-bold">{{ formato_ars($configuracion->pedido_minimo) }}</span> (sin contar el envío).
                 </div>
             @endif
+
+            {{-- Preguntas frecuentes (acordeón) --}}
+            <section id="preguntas-frecuentes" class="pt-2 scroll-mt-28" x-data="{ abierta: 0 }">
+                <h2 class="font-serif text-2xl font-bold text-sage-900 mb-4">Preguntas frecuentes</h2>
+                <div class="space-y-2.5">
+                    @php
+                        $faqs = [
+                            [
+                                'q' => '¿El precio del catálogo incluye el envío?',
+                                'a' => 'No. Los precios corresponden solo a los productos. El envío a domicilio se coordina directamente por WhatsApp según tu zona, o podés elegir retiro sin cargo.',
+                            ],
+                            [
+                                'q' => '¿Cómo se conservan y cocinan los productos?',
+                                'a' => 'Todos nuestros productos son congelados artesanales 100% veganos. Conservalos en el freezer y cocinalos directamente al horno, sartén o airfryer sin necesidad de descongelar.',
+                            ],
+                            [
+                                'q' => '¿Cómo y cuándo se paga el pedido?',
+                                'a' => 'No pedimos pagos online en la web. Al confirmar tu pedido se abre WhatsApp con el detalle listo para coordinar el horario de entrega/retiro y el medio de pago con Ceci.',
+                            ],
+                            [
+                                'q' => '¿Con cuánta anticipación conviene hacer el pedido?',
+                                'a' => 'Podés enviar tu pedido en cualquier momento desde la web y te confirmamos disponibilidad para el día o la próxima fecha de entrega.',
+                            ],
+                            [
+                                'q' => '¿Todos los productos son 100% veganos?',
+                                'a' => 'Sí, todos los productos de La Olla Vegana son 100% de origen vegetal, elaborados de manera casera y artesanal.',
+                            ],
+                        ];
+                    @endphp
+
+                    @foreach ($faqs as $idx => $faq)
+                        <div class="rounded-2xl border border-sage-200/70 bg-cream-50 overflow-hidden">
+                            <button
+                                type="button"
+                                @click="abierta = abierta === {{ $idx }} ? -1 : {{ $idx }}"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-bold text-sage-900 hover:bg-sage-50/70 transition"
+                            >
+                                <span>{{ $faq['q'] }}</span>
+                                <span
+                                    class="shrink-0 text-terracotta-500 font-bold transition-transform duration-200"
+                                    :class="abierta === {{ $idx }} ? 'rotate-45' : ''"
+                                >+</span>
+                            </button>
+                            <div
+                                x-show="abierta === {{ $idx }}"
+                                x-cloak
+                                class="px-4 pb-4 text-xs sm:text-sm leading-relaxed text-sage-700"
+                            >
+                                {{ $faq['a'] }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
 
             <div class="flex flex-wrap items-center gap-3 pt-2">
                 <a

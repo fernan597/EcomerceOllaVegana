@@ -70,6 +70,10 @@
             ordenIds: @js($ordenIds),
             metaCategorias: @js($metaCategorias),
             init() {
+                const catParam = new URLSearchParams(window.location.search).get('categoria');
+                if (catParam && this.metaCategorias[catParam]) {
+                    this.categoriaActiva = catParam;
+                }
                 this.$watch('busqueda', () => {
                     this.paginaActual = 1;
                 });
@@ -566,42 +570,64 @@
                                     x-data="{
                                         cantidad: 1,
                                         agregado: false,
+                                        get maxCantidad() {
+                                            return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
+                                        },
+                                        get enCarritoActual() {
+                                            @if ($presDest)
+                                                return this.$store?.cart ? this.$store.cart.cantidadDeItem({{ $destacado->id }}, {{ $presDest->id }}) : 0;
+                                            @else
+                                                return 0;
+                                            @endif
+                                        },
+                                        get restante() {
+                                            return Math.max(0, this.maxCantidad - this.enCarritoActual);
+                                        },
+                                        get sinCupo() {
+                                            return this.restante <= 0;
+                                        },
                                         agregarDestacado() {
                                             @if ($presDest && $destacado->estaDisponibleParaCompra())
+                                                if (this.sinCupo) return;
+                                                const cantidadAEnviar = Math.min(this.cantidad, this.restante);
+                                                if (cantidadAEnviar <= 0) return;
                                                 const item = {
                                                     producto_id: {{ $destacado->id }},
                                                     presentacion_id: {{ $presDest->id }},
                                                     nombre_producto: @js($destacado->nombre),
                                                     nombre_presentacion: @js($presDest->nombre),
                                                     precio: {{ (int) $presDest->precio }},
-                                                    cantidad: this.cantidad,
+                                                    cantidad: cantidadAEnviar,
                                                     imagen: @js($destacado->urlImagen(400)),
                                                     slug: @js($destacado->slug),
                                                 };
+                                                let ok = true;
                                                 if (window.Alpine && Alpine.store('cart')) {
-                                                    Alpine.store('cart').agregar(item);
+                                                    ok = Alpine.store('cart').agregar(item);
                                                 }
+                                                if (!ok) return;
                                                 this.cantidad = 1;
                                                 this.agregado = true;
                                                 setTimeout(() => this.agregado = false, 1400);
                                             @endif
                                         }
                                     }"
+                                    x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
                                     class="overflow-hidden rounded-3xl border border-honey-300/80 bg-gradient-to-br from-honey-50 via-cream-50 to-terracotta-50 shadow-soft grid grid-cols-1 md:grid-cols-12"
                                 >
                                     <div class="md:col-span-5">
                                         <x-imagen-producto :producto="$destacado" :size="900" :configuracion="$configuracion" :mostrarBadgeDestacado="false" :compacto="false" class="h-full" />
                                     </div>
-                                    <div class="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-4">
-                                        <div>
+                                    <div class="md:col-span-7 min-w-0 p-6 sm:p-7 flex flex-col justify-between gap-4">
+                                        <div class="min-w-0">
                                             <div class="flex items-center gap-2">
                                                 <span class="font-script text-xl text-terracotta-500">Recomendación de Ceci</span>
                                             </div>
-                                            <h3 class="mt-0.5 font-serif text-2xl sm:text-3xl font-bold text-sage-900">
+                                            <h3 class="mt-0.5 font-serif text-2xl sm:text-3xl font-bold text-sage-900 break-words">
                                                 {{ $destacado->nombre }}
                                             </h3>
                                             @if (filled($destacado->descripcion))
-                                                <p class="mt-2 text-sm sm:text-[15px] leading-relaxed text-sage-700">
+                                                <p class="mt-2 text-sm sm:text-[15px] leading-relaxed text-sage-700 line-clamp-3 break-words [overflow-wrap:anywhere]">
                                                     {{ $destacado->descripcion }}
                                                 </p>
                                             @endif
@@ -617,20 +643,22 @@
                                                 </div>
 
                                                 <div class="flex items-center gap-2.5">
-                                                    <div class="inline-flex items-center rounded-full border border-cream-300 bg-white">
-                                                        <button type="button" @click="if (cantidad > 1) cantidad--" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600">−</button>
-                                                        <span x-text="cantidad" class="w-7 text-center text-sm font-bold text-sage-900">1</span>
-                                                        <button type="button" @click="if (cantidad < 99) cantidad++" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600">+</button>
+                                                    <div class="inline-flex items-center rounded-full border border-cream-300 bg-white" :class="sinCupo ? 'opacity-50' : ''">
+                                                        <button type="button" @click="if (cantidad > 1) cantidad--" :disabled="sinCupo || cantidad <= 1" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 disabled:opacity-35 disabled:cursor-not-allowed">−</button>
+                                                        <span x-text="sinCupo ? 0 : cantidad" class="w-7 text-center text-sm font-bold text-sage-900">1</span>
+                                                        <button type="button" @click="if (cantidad < restante) cantidad++" :disabled="sinCupo || cantidad >= restante" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 disabled:opacity-35 disabled:cursor-not-allowed">+</button>
                                                     </div>
 
                                                     <button
                                                         type="button"
                                                         @click="agregarDestacado()"
-                                                        :class="agregado ? 'bg-sage-600' : 'bg-terracotta-500 hover:bg-terracotta-600'"
-                                                        class="rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition active:scale-95"
+                                                        :disabled="sinCupo"
+                                                        :class="sinCupo ? 'bg-sage-200 text-sage-600' : (agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-terracotta-500 hover:bg-terracotta-600 text-white')"
+                                                        class="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
                                                     >
-                                                        <span x-show="!agregado">+ Agregar al pedido</span>
-                                                        <span x-show="agregado" x-cloak>✓ Agregado</span>
+                                                        <span x-show="!sinCupo && !agregado">+ Agregar al pedido</span>
+                                                        <span x-show="!sinCupo && agregado" x-cloak>✓ Agregado</span>
+                                                        <span x-show="sinCupo" x-cloak>Máximo (<span x-text="maxCantidad"></span>)</span>
                                                     </button>
                                                 </div>
                                             </div>
@@ -748,40 +776,30 @@
                 }
             }
         @endphp
-        <section class="relative w-full overflow-hidden bg-sage-800 mt-10 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px] flex items-end">
-            {{-- Imagen fija protagonista a todo el ancho, sin oscurecer --}}
-            <img
-                src="{{ $bannerCeciUrl }}"
-                alt="Cocina artesanal de {{ $configuracion->nombre_negocio }}"
-                loading="lazy"
-                class="absolute inset-0 h-full w-full object-cover object-center"
-                onerror="this.style.display='none'"
-            />
-            {{-- Degradado suave únicamente en el borde inferior para leer el título sin tapar la foto --}}
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-sage-900/75 via-sage-900/25 to-transparent"></div>
+        <section class="w-full bg-cream-200/55 border-t border-cream-300/60 mt-10 py-10 sm:py-14">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="relative overflow-hidden rounded-3xl border-4 border-cream-50 bg-sage-800 shadow-2xl aspect-[21/10] sm:aspect-[1512/672] flex items-end">
+                    {{-- Imagen original contenida en recuadro sombreado (sin estirar de más) --}}
+                    <img
+                        src="{{ $bannerCeciUrl }}"
+                        alt="Cocina artesanal de {{ $configuracion->nombre_negocio }}"
+                        loading="lazy"
+                        class="absolute inset-0 h-full w-full object-cover object-center"
+                        onerror="this.style.display='none'"
+                    />
+                    {{-- Degradado suave solo en el borde inferior --}}
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-sage-900/75 via-sage-900/20 to-transparent"></div>
 
-            {{-- Texto mínimo alineado abajo --}}
-            <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div>
-                    <span class="font-script text-xl sm:text-2xl text-honey-200 drop-shadow">
-                        By Ceci
-                    </span>
-                    <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow">
-                        Comida real, casera y 100% vegetal
-                    </h2>
+                    {{-- Texto mínimo alineado abajo --}}
+                    <div class="relative z-10 w-full px-6 py-5 sm:px-8 sm:py-7">
+                        <span class="font-script text-xl sm:text-2xl text-honey-200 drop-shadow">
+                            By Ceci
+                        </span>
+                        <h2 class="font-serif text-xl sm:text-3xl font-bold text-white leading-tight drop-shadow">
+                            Comida real, casera y 100% vegetal
+                        </h2>
+                    </div>
                 </div>
-
-                @if ($instagramHref)
-                    <a
-                        href="{{ $instagramHref }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-6 py-3 text-sm font-semibold shadow-lg transition hover:-translate-y-0.5"
-                    >
-                        <span>Seguinos {{ $configuracion->instagram }}</span>
-                        <span aria-hidden="true">→</span>
-                    </a>
-                @endif
             </div>
         </section>
     </div>

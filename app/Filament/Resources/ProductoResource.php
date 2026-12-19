@@ -72,7 +72,8 @@ class ProductoResource extends Resource
                         Forms\Components\Textarea::make('descripcion')
                             ->label('Descripción corta (opcional)')
                             ->rows(3)
-                            ->maxLength(1000)
+                            ->maxLength(255)
+                            ->helperText('Máximo 255 caracteres.')
                             ->placeholder('Ingredientes, detalles o qué incluye...')
                             ->columnSpanFull(),
 

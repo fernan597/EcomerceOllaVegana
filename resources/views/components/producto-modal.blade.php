@@ -32,26 +32,46 @@
             if (!this.producto || !this.producto.presentaciones) return null;
             return this.producto.presentaciones.find(p => p.id === this.presentacionId) || this.producto.presentaciones[0] || null;
         },
-        get puedeAgregar() {
+        get disponibleProductoYPres() {
             return Boolean(this.producto && this.producto.disponible && this.presentacionActual && this.presentacionActual.disponible);
+        },
+        get maxCantidad() {
+            return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
+        },
+        get enCarritoActual() {
+            if (!this.$store?.cart || !this.producto || !this.presentacionActual) return 0;
+            return this.$store.cart.cantidadDeItem(this.producto.id, this.presentacionActual.id);
+        },
+        get restante() {
+            return Math.max(0, this.maxCantidad - this.enCarritoActual);
+        },
+        get sinCupo() {
+            return this.restante <= 0;
+        },
+        get puedeAgregar() {
+            return this.disponibleProductoYPres && !this.sinCupo;
         },
         agregar() {
             if (!this.puedeAgregar) return;
+            const cantidadAEnviar = Math.min(this.cantidad, this.restante);
+            if (cantidadAEnviar <= 0) return;
             const item = {
                 producto_id: this.producto.id,
                 presentacion_id: this.presentacionActual.id,
                 nombre_producto: this.producto.nombre,
                 nombre_presentacion: this.presentacionActual.nombre,
                 precio: this.presentacionActual.precio,
-                cantidad: this.cantidad,
+                cantidad: cantidadAEnviar,
                 imagen: this.producto.imagen_400,
                 slug: this.producto.slug,
             };
+            let ok = true;
             if (window.Alpine && Alpine.store('cart')) {
-                Alpine.store('cart').agregar(item);
+                ok = Alpine.store('cart').agregar(item);
             } else {
                 this.$dispatch('olla:add-to-cart', item);
             }
+            if (!ok) return;
             this.agregado = true;
             setTimeout(() => {
                 this.agregado = false;
@@ -77,6 +97,7 @@
     }"
     @olla:open-product.window="abrir($event.detail)"
     @keydown.escape.window="if (abierto) cerrar()"
+    x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
     x-show="abierto"
     x-cloak
     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -100,7 +121,7 @@
         x-transition:leave="transition ease-in duration-150"
         x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
         x-transition:leave-end="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95"
-        class="relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-cream-50 shadow-2xl border border-sage-200"
+        class="relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl bg-cream-50 shadow-2xl border border-sage-200"
     >
         {{-- Botón cerrar --}}
         <button
@@ -130,7 +151,7 @@
                         </div>
                     </template>
 
-                    <template x-if="!puedeAgregar">
+                    <template x-if="!disponibleProductoYPres">
                         <div class="absolute inset-0 flex items-center justify-center bg-sage-900/45">
                             <span class="rounded-full bg-sage-900/90 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-cream-100">
                                 Agotado
@@ -139,7 +160,7 @@
                     </template>
                 </div>
 
-                <div class="p-6">
+                <div class="p-6 min-w-0">
                     {{-- Categoría y nota --}}
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-sage-600 bg-sage-100 px-2.5 py-1 rounded-full" x-text="producto.categoria"></span>
@@ -148,10 +169,10 @@
                         </template>
                     </div>
 
-                    <h2 class="mt-2.5 font-serif text-2xl font-bold text-sage-900 leading-tight" x-text="producto.nombre"></h2>
+                    <h2 class="mt-2.5 font-serif text-2xl font-bold text-sage-900 leading-tight break-words" x-text="producto.nombre"></h2>
 
                     <template x-if="producto.descripcion">
-                        <p class="mt-2.5 text-sm leading-relaxed text-sage-700" x-text="producto.descripcion"></p>
+                        <p class="mt-2.5 text-sm leading-relaxed text-sage-700 break-words [overflow-wrap:anywhere] whitespace-pre-line" x-text="producto.descripcion"></p>
                     </template>
 
                     {{-- Presentaciones --}}
@@ -195,36 +216,42 @@
                     </div>
 
                     {{-- Cantidad y Agregar --}}
-                    <div class="mt-6 flex items-center gap-3">
-                        <div class="inline-flex items-center rounded-full border border-sage-200 bg-white">
-                            <button
-                                type="button"
-                                @click="if (cantidad > 1) cantidad--"
-                                :disabled="!puedeAgregar"
-                                class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-l-full disabled:opacity-40"
-                                aria-label="Restar cantidad"
-                            >−</button>
-                            <span x-text="cantidad" class="w-8 text-center text-sm font-bold text-sage-900"></span>
-                            <button
-                                type="button"
-                                @click="if (cantidad < 99) cantidad++"
-                                :disabled="!puedeAgregar"
-                                class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-r-full disabled:opacity-40"
-                                aria-label="Sumar cantidad"
-                            >+</button>
-                        </div>
+                    <div class="mt-6 space-y-2">
+                        <p x-show="enCarritoActual > 0" x-cloak class="text-xs font-semibold text-sage-600">
+                            En tu pedido: <span class="text-sage-900 font-bold" x-text="enCarritoActual"></span> / <span x-text="maxCantidad"></span> unidades
+                        </p>
+                        <div class="flex items-center gap-3">
+                            <div class="inline-flex items-center rounded-full border border-sage-200 bg-white" :class="!puedeAgregar ? 'opacity-50' : ''">
+                                <button
+                                    type="button"
+                                    @click="if (cantidad > 1) cantidad--"
+                                    :disabled="!puedeAgregar || cantidad <= 1"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-l-full disabled:opacity-40 disabled:cursor-not-allowed"
+                                    aria-label="Restar cantidad"
+                                >−</button>
+                                <span x-text="sinCupo ? 0 : cantidad" class="w-8 text-center text-sm font-bold text-sage-900"></span>
+                                <button
+                                    type="button"
+                                    @click="if (cantidad < restante) cantidad++"
+                                    :disabled="!puedeAgregar || cantidad >= restante"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-r-full disabled:opacity-40 disabled:cursor-not-allowed"
+                                    aria-label="Sumar cantidad"
+                                >+</button>
+                            </div>
 
-                        <button
-                            type="button"
-                            @click="agregar()"
-                            :disabled="!puedeAgregar"
-                            :class="agregado ? 'bg-terracotta-500 text-white' : 'bg-sage-500 hover:bg-sage-600 text-white'"
-                            class="flex-1 h-11 rounded-full px-5 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:bg-sage-200 disabled:text-sage-500"
-                        >
-                            <span x-show="!puedeAgregar">Agotado</span>
-                            <span x-show="puedeAgregar && !agregado">Agregar al pedido</span>
-                            <span x-show="agregado" x-cloak>✓ Agregado al pedido</span>
-                        </button>
+                            <button
+                                type="button"
+                                @click="agregar()"
+                                :disabled="!puedeAgregar"
+                                :class="agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-sage-500 hover:bg-sage-600 text-white'"
+                                class="flex-1 h-11 rounded-full px-5 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:bg-sage-200 disabled:text-sage-600 disabled:active:scale-100"
+                            >
+                                <span x-show="!disponibleProductoYPres">Agotado</span>
+                                <span x-show="disponibleProductoYPres && sinCupo" x-cloak>Máximo alcanzado (<span x-text="maxCantidad"></span>)</span>
+                                <span x-show="puedeAgregar && !agregado">Agregar al pedido</span>
+                                <span x-show="agregado" x-cloak>✓ Agregado al pedido</span>
+                            </button>
+                        </div>
                     </div>
 
                     {{-- Compartir / Link directo --}}

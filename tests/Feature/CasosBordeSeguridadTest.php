@@ -73,7 +73,7 @@ class CasosBordeSeguridadTest extends TestCase
     {
         $p = $this->crearPresentacion();
 
-        foreach ([0, -1, 1.5, 100, 'abc', ''] as $cantidad) {
+        foreach ([0, -1, 1.5, 16, 100, 'abc', ''] as $cantidad) {
             $payload = $this->datos($p);
             $payload['items'][0]['cantidad'] = $cantidad;
 
@@ -266,8 +266,8 @@ class CasosBordeSeguridadTest extends TestCase
 
         $payload = $this->datos($p);
         $payload['items'] = [
-            ['producto_id' => $p->producto_id, 'presentacion_id' => $p->id, 'cantidad' => 60],
-            ['producto_id' => $p->producto_id, 'presentacion_id' => $p->id, 'cantidad' => 60],
+            ['producto_id' => $p->producto_id, 'presentacion_id' => $p->id, 'cantidad' => 10],
+            ['producto_id' => $p->producto_id, 'presentacion_id' => $p->id, 'cantidad' => 10],
         ];
 
         $this->post(route('checkout.store'), $payload)->assertSessionHasErrors('items');

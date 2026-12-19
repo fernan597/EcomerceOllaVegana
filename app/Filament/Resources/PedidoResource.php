@@ -94,6 +94,11 @@ class PedidoResource extends Resource
                         ->label('Dirección')
                         ->placeholder('Retiro sin envío'),
 
+                    Infolists\Components\TextEntry::make('fecha_entrega_estimada')
+                        ->label('Fecha estimada de entrega')
+                        ->date('d/m/Y')
+                        ->placeholder('A coordinar'),
+
                     Infolists\Components\TextEntry::make('notas')
                         ->label('Notas del cliente')
                         ->placeholder('Sin notas')
@@ -158,6 +163,12 @@ class PedidoResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => Pedido::TIPOS_ENTREGA[$state] ?? $state)
                     ->color(fn (string $state): string => $state === Pedido::ENTREGA_ENVIO ? 'warning' : 'success'),
+
+                Tables\Columns\TextColumn::make('fecha_entrega_estimada')
+                    ->label('Fecha estimada')
+                    ->date('d/m/Y')
+                    ->placeholder('A coordinar')
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('total')
                     ->label('Total')

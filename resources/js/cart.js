@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'olla_vegana_cart_v1';
+const MAX_CANTIDAD = 15;
 
 export function formatoArs(monto) {
     const valor = Math.round(Number(monto) || 0);
@@ -7,6 +8,7 @@ export function formatoArs(monto) {
 
 export function registrarStoreCarrito(Alpine) {
     Alpine.store('cart', {
+        maxCantidad: MAX_CANTIDAD,
         items: [],
         abierto: false,
         pedidoMinimo: null,
@@ -56,7 +58,7 @@ export function registrarStoreCarrito(Alpine) {
                             nombre_producto: String(i.nombre_producto || ''),
                             nombre_presentacion: String(i.nombre_presentacion || 'Único'),
                             precio: Math.round(Number(i.precio) || 0),
-                            cantidad: Math.min(99, Math.max(1, Math.round(Number(i.cantidad) || 1))),
+                            cantidad: Math.min(MAX_CANTIDAD, Math.max(1, Math.round(Number(i.cantidad) || 1))),
                             imagen: i.imagen || null,
                             slug: i.slug || '',
                         }));
@@ -77,12 +79,23 @@ export function registrarStoreCarrito(Alpine) {
         agregar(item) {
             const productoId = Number(item.producto_id);
             const presentacionId = Number(item.presentacion_id);
-            const cantidad = Math.min(99, Math.max(1, Math.round(Number(item.cantidad) || 1)));
+            const cantidad = Math.min(MAX_CANTIDAD, Math.max(1, Math.round(Number(item.cantidad) || 1)));
             const key = `${productoId}-${presentacionId}`;
 
             const existente = this.items.find((i) => i.key === key);
+            const enCarrito = existente ? existente.cantidad : 0;
+            const espacioDisponible = Math.max(0, MAX_CANTIDAD - enCarrito);
+
+            if (espacioDisponible <= 0) {
+                this.mostrarToast(`Máximo ${MAX_CANTIDAD} unidades por producto`);
+                return false;
+            }
+
+            const aAgregar = Math.min(espacioDisponible, cantidad);
+            const topeAlcanzado = (enCarrito + cantidad) > MAX_CANTIDAD;
+
             if (existente) {
-                existente.cantidad = Math.min(99, existente.cantidad + cantidad);
+                existente.cantidad = enCarrito + aAgregar;
                 existente.precio = Math.round(Number(item.precio) || existente.precio);
                 if (item.imagen) existente.imagen = item.imagen;
             } else {
@@ -93,7 +106,7 @@ export function registrarStoreCarrito(Alpine) {
                     nombre_producto: String(item.nombre_producto || ''),
                     nombre_presentacion: String(item.nombre_presentacion || 'Único'),
                     precio: Math.round(Number(item.precio) || 0),
-                    cantidad,
+                    cantidad: aAgregar,
                     imagen: item.imagen || null,
                     slug: item.slug || '',
                 });
@@ -102,10 +115,16 @@ export function registrarStoreCarrito(Alpine) {
             this.guardar();
             this.animarPulso();
 
+            if (topeAlcanzado) {
+                this.mostrarToast(`Agregaste ${aAgregar}x (máximo ${MAX_CANTIDAD} unidades por producto)`);
+                return true;
+            }
+
             const presTexto = item.nombre_presentacion && item.nombre_presentacion.toLowerCase() !== 'único' && item.nombre_presentacion.toLowerCase() !== 'unico'
                 ? ` (${item.nombre_presentacion})`
                 : '';
-            this.mostrarToast(`Agregaste ${cantidad}x ${item.nombre_producto}${presTexto}`);
+            this.mostrarToast(`Agregaste ${aAgregar}x ${item.nombre_producto}${presTexto}`);
+            return true;
         },
 
         animarPulso() {
@@ -123,12 +142,28 @@ export function registrarStoreCarrito(Alpine) {
                 .reduce((acc, i) => acc + i.cantidad, 0);
         },
 
+        cantidadDeItem(productoId, presentacionId) {
+            const key = `${Number(productoId)}-${Number(presentacionId)}`;
+            const item = this.items.find((i) => i.key === key);
+            return item ? item.cantidad : 0;
+        },
+
+        disponibleParaAgregar(productoId, presentacionId) {
+            return Math.max(0, MAX_CANTIDAD - this.cantidadDeItem(productoId, presentacionId));
+        },
+
+        llegoAlLimite(productoId, presentacionId) {
+            return this.disponibleParaAgregar(productoId, presentacionId) <= 0;
+        },
+
         incrementar(key) {
             const item = this.items.find((i) => i.key === key);
             if (!item) return;
-            if (item.cantidad < 99) {
+            if (item.cantidad < MAX_CANTIDAD) {
                 item.cantidad++;
                 this.guardar();
+            } else {
+                this.mostrarToast(`Máximo ${MAX_CANTIDAD} unidades por producto`);
             }
         },
 

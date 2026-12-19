@@ -174,20 +174,30 @@
                                 <div class="mt-2.5 flex items-center justify-between gap-2">
                                     <span class="font-serif text-base font-bold text-terracotta-600" x-text="$store.cart.formato(item.precio * item.cantidad)"></span>
 
-                                    <div class="inline-flex items-center gap-1 rounded-full border border-sage-200 bg-cream-100 px-1.5 py-0.5">
-                                        <button
-                                            type="button"
-                                            @click="$store.cart.decrementar(item.key)"
-                                            class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
-                                            aria-label="Restar unidad"
-                                        >−</button>
-                                        <span class="min-w-[18px] text-center text-xs font-bold text-sage-900" x-text="item.cantidad"></span>
-                                        <button
-                                            type="button"
-                                            @click="$store.cart.incrementar(item.key)"
-                                            class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
-                                            aria-label="Sumar unidad"
-                                        >+</button>
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            x-show="item.cantidad >= $store.cart.maxCantidad"
+                                            x-cloak
+                                            class="text-[10px] font-semibold text-terracotta-600"
+                                        >
+                                            Máx. <span x-text="$store.cart.maxCantidad"></span>
+                                        </span>
+                                        <div class="inline-flex items-center gap-1 rounded-full border border-sage-200 bg-cream-100 px-1.5 py-0.5">
+                                            <button
+                                                type="button"
+                                                @click="$store.cart.decrementar(item.key)"
+                                                class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                                                aria-label="Restar unidad"
+                                            >−</button>
+                                            <span class="min-w-[18px] text-center text-xs font-bold text-sage-900" x-text="item.cantidad"></span>
+                                            <button
+                                                type="button"
+                                                @click="$store.cart.incrementar(item.key)"
+                                                :disabled="item.cantidad >= $store.cart.maxCantidad"
+                                                class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition disabled:opacity-35 disabled:cursor-not-allowed"
+                                                aria-label="Sumar unidad"
+                                            >+</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

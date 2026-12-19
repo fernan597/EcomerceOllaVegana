@@ -83,8 +83,37 @@ class WhatsAppMessageBuilderTest extends TestCase
         $mensaje = $builder->construirMensaje($pedido);
 
         $this->assertStringContainsString('Entrega: Retiro', $mensaje);
+        $this->assertStringNotContainsString('Fecha estimada:', $mensaje);
         $this->assertStringNotContainsString('Notas:', $mensaje);
         $this->assertStringNotContainsString('Envío a coordinar', $mensaje);
+    }
+
+    public function test_incluye_fecha_estimada_en_mensaje_de_whatsapp_cuando_esta_definida(): void
+    {
+        $pedido = new Pedido([
+            'codigo' => 'OV-3D9X',
+            'nombre_cliente' => 'Camila',
+            'telefono' => '2625500000',
+            'tipo_entrega' => Pedido::ENTREGA_RETIRO,
+            'fecha_entrega_estimada' => '2026-12-20',
+            'total' => 15000,
+            'estado' => Pedido::ESTADO_NUEVO,
+        ]);
+
+        $pedido->setRelation('items', new Collection([
+            new PedidoItem([
+                'nombre_producto_snapshot' => 'Parrillada',
+                'nombre_presentacion_snapshot' => 'Único',
+                'precio_snapshot' => 15000,
+                'cantidad' => 1,
+                'subtotal' => 15000,
+            ]),
+        ]));
+
+        $builder = new WhatsAppMessageBuilder();
+        $mensaje = $builder->construirMensaje($pedido);
+
+        $this->assertStringContainsString("Entrega: Retiro\nFecha estimada: 20/12/2026\nNombre: Camila", $mensaje);
     }
 
     public function test_construye_url_de_whatsapp_codificada_con_urlencode(): void

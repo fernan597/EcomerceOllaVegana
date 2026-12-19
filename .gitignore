@@ -1,4 +1,5 @@
 /.phpunit.cache
+/deploy_ferozo
 /node_modules
 /public/build
 /public/hot

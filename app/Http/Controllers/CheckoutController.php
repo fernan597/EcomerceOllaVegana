@@ -14,8 +14,14 @@ class CheckoutController extends Controller
 {
     public function index(): View
     {
+        $fechaMinima = Pedido::fechaMinimaEntrega();
+        $fechaMaxima = Pedido::fechaMaximaEntrega();
+
         return view('checkout.index', [
             'configuracion' => Configuracion::actual(),
+            'fechaMinimaEntrega' => $fechaMinima->toDateString(),
+            'fechaMaximaEntrega' => $fechaMaxima->toDateString(),
+            'fechaMinimaLegible' => $fechaMinima->format('d/m/Y'),
         ]);
     }
 

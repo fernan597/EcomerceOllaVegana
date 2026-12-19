@@ -9,6 +9,10 @@
             telefono: @js(old('telefono', '')),
             tipoEntrega: @js(old('tipo_entrega', \App\Models\Pedido::ENTREGA_ENVIO)),
             direccion: @js(old('direccion', '')),
+            fechaEntregaEstimada: @js(old('fecha_entrega_estimada', '')),
+            fechaMinimaEntrega: @js($fechaMinimaEntrega),
+            fechaMaximaEntrega: @js($fechaMaximaEntrega),
+            fechaMinimaLegible: @js($fechaMinimaLegible),
             notas: @js(old('notas', '')),
             tieneDatosGuardados: false,
             errorCliente: '',
@@ -63,6 +67,19 @@
                     this.errorCliente = 'Ingresá tu dirección o barrio para coordinar el envío.';
                     event.preventDefault();
                     return;
+                }
+
+                if (this.fechaEntregaEstimada) {
+                    if (this.fechaEntregaEstimada < this.fechaMinimaEntrega) {
+                        this.errorCliente = 'La fecha estimada debe ser a partir del ' + this.fechaMinimaLegible + ' (mínimo {{ \App\Models\Pedido::DIAS_MINIMOS_ENTREGA }} días desde hoy).';
+                        event.preventDefault();
+                        return;
+                    }
+                    if (this.fechaEntregaEstimada > this.fechaMaximaEntrega) {
+                        this.errorCliente = 'La fecha estimada no puede superar los {{ \App\Models\Pedido::DIAS_MAXIMOS_ENTREGA }} días desde hoy.';
+                        event.preventDefault();
+                        return;
+                    }
                 }
 
                 try {
@@ -256,6 +273,25 @@
                         placeholder="Calle, altura, piso/timbre o referencias"
                         class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 placeholder:text-sage-400 focus:border-sage-500 focus:ring-sage-500"
                     />
+                </div>
+
+                {{-- Fecha estimada de entrega / retiro --}}
+                <div>
+                    <label for="fecha_entrega_estimada" class="block text-xs font-semibold text-sage-800 mb-1.5">
+                        Fecha estimada de entrega o retiro (opcional)
+                    </label>
+                    <input
+                        id="fecha_entrega_estimada"
+                        name="fecha_entrega_estimada"
+                        type="date"
+                        min="{{ $fechaMinimaEntrega }}"
+                        max="{{ $fechaMaximaEntrega }}"
+                        x-model="fechaEntregaEstimada"
+                        class="w-full rounded-xl border-sage-200 bg-cream-50/50 px-3.5 py-2.5 text-sm text-sage-900 focus:border-sage-500 focus:ring-sage-500"
+                    />
+                    <p class="mt-1.5 text-[11px] text-sage-600">
+                        Disponible a partir del <strong class="text-sage-800">{{ $fechaMinimaLegible }}</strong> (mínimo {{ \App\Models\Pedido::DIAS_MINIMOS_ENTREGA }} días corridos desde hoy). Sujeta a confirmación por WhatsApp.
+                    </p>
                 </div>
 
                 {{-- Notas --}}

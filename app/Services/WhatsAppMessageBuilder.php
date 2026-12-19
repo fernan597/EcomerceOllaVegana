@@ -34,6 +34,10 @@ class WhatsAppMessageBuilder
                 : 'Entrega: Envío a coordinar';
         }
 
+        if ($pedido->fecha_entrega_estimada !== null) {
+            $lineas[] = 'Fecha estimada: ' . $pedido->fecha_entrega_estimada->format('d/m/Y');
+        }
+
         $lineas[] = 'Nombre: ' . $this->unaLinea((string) $pedido->nombre_cliente);
 
         $notas = $this->unaLinea((string) $pedido->notas);

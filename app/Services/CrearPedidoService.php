@@ -20,6 +20,7 @@ class CrearPedidoService
      *     telefono: string,
      *     tipo_entrega: string,
      *     direccion?: ?string,
+     *     fecha_entrega_estimada?: ?string,
      *     notas?: ?string,
      *     items: array<int, array{producto_id: int, presentacion_id: int, cantidad: int}>
      * }  $datos
@@ -100,6 +101,9 @@ class CrearPedidoService
                 'direccion' => $tipoEntrega === Pedido::ENTREGA_ENVIO
                     ? (filled($datos['direccion'] ?? null) ? trim((string) $datos['direccion']) : null)
                     : null,
+                'fecha_entrega_estimada' => filled($datos['fecha_entrega_estimada'] ?? null)
+                    ? trim((string) $datos['fecha_entrega_estimada'])
+                    : null,
                 'notas' => filled($datos['notas'] ?? null) ? trim((string) $datos['notas']) : null,
                 'total' => $total,
                 'estado' => Pedido::ESTADO_NUEVO,
@@ -145,9 +149,9 @@ class CrearPedidoService
             } else {
                 $nuevaCantidad = $agrupados[$clave]['cantidad'] + $cantidad;
 
-                if ($nuevaCantidad > 99) {
+                if ($nuevaCantidad > 15) {
                     throw ValidationException::withMessages([
-                        'items' => 'La cantidad máxima por producto y presentación es 99 unidades.',
+                        'items' => 'La cantidad máxima por producto y presentación es 15 unidades.',
                     ]);
                 }
 

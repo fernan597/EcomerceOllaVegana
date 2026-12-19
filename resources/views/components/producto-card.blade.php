@@ -40,26 +40,43 @@
         get presentacionActual() {
             return this.producto.presentaciones.find(p => p.id === this.presentacionId) || this.producto.presentaciones[0] || null;
         },
+        get maxCantidad() {
+            return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
+        },
+        get enCarritoActual() {
+            if (!this.$store?.cart || !this.presentacionActual) return 0;
+            return this.$store.cart.cantidadDeItem(this.producto.id, this.presentacionActual.id);
+        },
+        get restante() {
+            return Math.max(0, this.maxCantidad - this.enCarritoActual);
+        },
+        get sinCupo() {
+            return this.restante <= 0;
+        },
         get puedeAgregar() {
-            return this.producto.disponible && this.presentacionActual && this.presentacionActual.disponible;
+            return this.producto.disponible && this.presentacionActual && this.presentacionActual.disponible && !this.sinCupo;
         },
         agregar() {
             if (!this.puedeAgregar) return;
+            const cantidadAEnviar = Math.min(this.cantidad, this.restante);
+            if (cantidadAEnviar <= 0) return;
             const item = {
                 producto_id: this.producto.id,
                 presentacion_id: this.presentacionActual.id,
                 nombre_producto: this.producto.nombre,
                 nombre_presentacion: this.presentacionActual.nombre,
                 precio: this.presentacionActual.precio,
-                cantidad: this.cantidad,
+                cantidad: cantidadAEnviar,
                 imagen: this.producto.imagen_400,
                 slug: this.producto.slug,
             };
+            let ok = true;
             if (window.Alpine && Alpine.store('cart')) {
-                Alpine.store('cart').agregar(item);
+                ok = Alpine.store('cart').agregar(item);
             } else {
                 this.$dispatch('olla:add-to-cart', item);
             }
+            if (!ok) return;
             this.cantidad = 1;
             this.agregado = true;
             setTimeout(() => this.agregado = false, 1300);
@@ -68,6 +85,7 @@
             this.$dispatch('olla:open-product', this.producto);
         }
     }"
+    x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
     class="group flex flex-col overflow-hidden rounded-3xl border border-cream-200 bg-cream-50 shadow-card hover:shadow-soft hover:border-sage-300/80 transition-all duration-300"
 >
     {{-- Foto 4:3 + botón ojo vista rápida --}}
@@ -94,7 +112,7 @@
         </button>
     </div>
 
-    <div class="flex flex-1 flex-col p-4 sm:p-5">
+    <div class="flex flex-1 min-w-0 flex-col p-4 sm:p-5">
         {{-- Categoría, indicador en pedido y título --}}
         <div class="mb-3">
             <div class="flex items-center justify-between gap-2">
@@ -113,13 +131,13 @@
             <a
                 href="{{ route('catalogo.show', $producto->slug) }}"
                 @click.prevent="abrirDetalle()"
-                class="mt-0.5 block font-serif text-lg font-bold leading-snug text-sage-900 group-hover:text-terracotta-600 transition-colors"
+                class="mt-0.5 block font-serif text-lg font-bold leading-snug text-sage-900 group-hover:text-terracotta-600 transition-colors break-words"
             >
                 {{ $producto->nombre }}
             </a>
 
             @if (filled($producto->descripcion))
-                <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-sage-600">
+                <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-sage-600 break-words [overflow-wrap:anywhere]">
                     {{ $producto->descripcion }}
                 </p>
             @endif
@@ -176,23 +194,25 @@
                 </button>
             @else
                 <div class="flex items-center gap-2">
-                    <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100">
+                    <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100" :class="sinCupo ? 'opacity-50' : ''">
                         <button
                             type="button"
                             @click="if (cantidad > 1) cantidad--"
-                            class="flex h-11 w-11 items-center justify-center rounded-l-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition"
+                            :disabled="sinCupo || cantidad <= 1"
+                            class="flex h-11 w-11 items-center justify-center rounded-l-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition disabled:opacity-35 disabled:cursor-not-allowed"
                             aria-label="Restar cantidad"
                         >
                             −
                         </button>
                         <span
-                            x-text="cantidad"
+                            x-text="sinCupo ? 0 : cantidad"
                             class="w-7 text-center text-sm font-bold text-sage-900 select-none"
                         >1</span>
                         <button
                             type="button"
-                            @click="if (cantidad < 99) cantidad++"
-                            class="flex h-11 w-11 items-center justify-center rounded-r-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition"
+                            @click="if (cantidad < restante) cantidad++"
+                            :disabled="sinCupo || cantidad >= restante"
+                            class="flex h-11 w-11 items-center justify-center rounded-r-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition disabled:opacity-35 disabled:cursor-not-allowed"
                             aria-label="Sumar cantidad"
                         >
                             +
@@ -203,13 +223,16 @@
                         type="button"
                         @click="agregar()"
                         :disabled="!puedeAgregar"
-                        :class="agregado
-                            ? 'bg-terracotta-500 text-white'
-                            : 'bg-sage-500 hover:bg-sage-600 text-white'"
-                        class="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-50"
+                        :class="sinCupo
+                            ? 'bg-sage-200 text-sage-600'
+                            : (agregado
+                                ? 'bg-emerald-600 text-white ring-2 ring-emerald-200'
+                                : 'bg-sage-500 hover:bg-sage-600 text-white')"
+                        class="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
                     >
-                        <span x-show="!agregado">+ Agregar</span>
-                        <span x-show="agregado" x-cloak>✓ Agregado</span>
+                        <span x-show="!sinCupo && !agregado">+ Agregar</span>
+                        <span x-show="!sinCupo && agregado" x-cloak>✓ Agregado</span>
+                        <span x-show="sinCupo" x-cloak>Máximo (<span x-text="maxCantidad"></span>)</span>
                     </button>
                 </div>
             @endif

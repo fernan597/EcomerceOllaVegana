@@ -108,6 +108,9 @@
                                 Envío a coordinar{{ filled($pedido->direccion) ? ' – ' . $pedido->direccion : '' }}
                             @endif
                         </p>
+                        @if ($pedido->fecha_entrega_estimada)
+                            <p><strong>Fecha estimada:</strong> {{ $pedido->fecha_entrega_estimada->format('d/m/Y') }}</p>
+                        @endif
                         <p><strong>Nombre:</strong> {{ $pedido->nombre_cliente }}</p>
                         @if (filled($pedido->notas))
                             <p><strong>Notas:</strong> {{ $pedido->notas }}</p>

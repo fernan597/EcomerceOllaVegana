@@ -53,26 +53,43 @@
                 get presentacionActual() {
                     return this.presentaciones.find(p => p.id === this.presentacionId) || this.presentaciones[0] || null;
                 },
+                get maxCantidad() {
+                    return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
+                },
+                get enCarritoActual() {
+                    if (!this.$store?.cart || !this.presentacionActual) return 0;
+                    return this.$store.cart.cantidadDeItem({{ $producto->id }}, this.presentacionActual.id);
+                },
+                get restante() {
+                    return Math.max(0, this.maxCantidad - this.enCarritoActual);
+                },
+                get sinCupo() {
+                    return this.restante <= 0;
+                },
                 get puedeAgregar() {
-                    return this.disponibleProducto && this.presentacionActual && this.presentacionActual.disponible;
+                    return this.disponibleProducto && this.presentacionActual && this.presentacionActual.disponible && !this.sinCupo;
                 },
                 agregar() {
                     if (!this.puedeAgregar) return;
+                    const cantidadAEnviar = Math.min(this.cantidad, this.restante);
+                    if (cantidadAEnviar <= 0) return;
                     const item = {
                         producto_id: {{ $producto->id }},
                         presentacion_id: this.presentacionActual.id,
                         nombre_producto: @js($producto->nombre),
                         nombre_presentacion: this.presentacionActual.nombre,
                         precio: this.presentacionActual.precio,
-                        cantidad: this.cantidad,
+                        cantidad: cantidadAEnviar,
                         imagen: @js($producto->urlImagen(400)),
                         slug: @js($producto->slug),
                     };
+                    let ok = true;
                     if (window.Alpine && Alpine.store('cart')) {
-                        Alpine.store('cart').agregar(item);
+                        ok = Alpine.store('cart').agregar(item);
                     } else {
                         this.$dispatch('olla:add-to-cart', item);
                     }
+                    if (!ok) return;
                     this.cantidad = 1;
                     this.agregado = true;
                     setTimeout(() => this.agregado = false, 1500);
@@ -92,6 +109,7 @@
                     } catch (e) {}
                 }
             }"
+            x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
             class="overflow-hidden rounded-3xl border border-sage-200/70 bg-white shadow-soft grid grid-cols-1 md:grid-cols-2"
         >
             {{-- Foto 900px --}}
@@ -100,7 +118,7 @@
             </div>
 
             {{-- Detalle y compra --}}
-            <div class="flex flex-col p-6 sm:p-8">
+            <div class="flex flex-col min-w-0 p-6 sm:p-8">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-sage-600 bg-sage-100 px-2.5 py-1 rounded-full">
                         {{ $producto->categoria?->nombre }}
@@ -112,12 +130,12 @@
                     @endif
                 </div>
 
-                <h1 class="mt-3 font-serif text-3xl font-bold text-sage-900 leading-tight">
+                <h1 class="mt-3 font-serif text-3xl font-bold text-sage-900 leading-tight break-words">
                     {{ $producto->nombre }}
                 </h1>
 
                 @if (filled($producto->descripcion))
-                    <p class="mt-3 text-sm sm:text-base leading-relaxed text-sage-700">
+                    <p class="mt-3 text-sm sm:text-base leading-relaxed text-sage-700 break-words [overflow-wrap:anywhere] whitespace-pre-line">
                         {{ $producto->descripcion }}
                     </p>
                 @endif
@@ -173,19 +191,24 @@
                             Agotado temporalmente
                         </button>
                     @else
+                        <p x-show="enCarritoActual > 0" x-cloak class="mb-2 text-xs font-semibold text-sage-600">
+                            En tu pedido: <span class="text-sage-900 font-bold" x-text="enCarritoActual"></span> / <span x-text="maxCantidad"></span> unidades
+                        </p>
                         <div class="flex items-center gap-3">
-                            <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100">
+                            <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100" :class="sinCupo ? 'opacity-50' : ''">
                                 <button
                                     type="button"
                                     @click="if (cantidad > 1) cantidad--"
-                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-l-full"
+                                    :disabled="sinCupo || cantidad <= 1"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-l-full disabled:opacity-35 disabled:cursor-not-allowed"
                                     aria-label="Restar cantidad"
                                 >−</button>
-                                <span x-text="cantidad" class="w-8 text-center text-sm font-bold text-sage-900">1</span>
+                                <span x-text="sinCupo ? 0 : cantidad" class="w-8 text-center text-sm font-bold text-sage-900">1</span>
                                 <button
                                     type="button"
-                                    @click="if (cantidad < 99) cantidad++"
-                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-r-full"
+                                    @click="if (cantidad < restante) cantidad++"
+                                    :disabled="sinCupo || cantidad >= restante"
+                                    class="flex h-11 w-10 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 rounded-r-full disabled:opacity-35 disabled:cursor-not-allowed"
                                     aria-label="Sumar cantidad"
                                 >+</button>
                             </div>
@@ -194,11 +217,14 @@
                                 type="button"
                                 @click="agregar()"
                                 :disabled="!puedeAgregar"
-                                :class="agregado ? 'bg-terracotta-500 text-white' : 'bg-sage-500 hover:bg-sage-600 text-white'"
-                                class="flex-1 h-11 rounded-full px-6 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                                :class="sinCupo
+                                    ? 'bg-sage-200 text-sage-600'
+                                    : (agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-sage-500 hover:bg-sage-600 text-white')"
+                                class="flex-1 h-11 rounded-full px-6 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
                             >
-                                <span x-show="!agregado">Agregar al pedido</span>
-                                <span x-show="agregado" x-cloak>✓ Agregado al pedido</span>
+                                <span x-show="!sinCupo && !agregado">Agregar al pedido</span>
+                                <span x-show="!sinCupo && agregado" x-cloak>✓ Agregado al pedido</span>
+                                <span x-show="sinCupo" x-cloak>Máximo alcanzado (<span x-text="maxCantidad"></span>)</span>
                             </button>
                         </div>
                     @endif

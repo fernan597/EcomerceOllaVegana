@@ -23,6 +23,9 @@ class CheckoutRequest extends FormRequest
             'nombre_cliente' => $limpiarUnaLinea($this->nombre_cliente),
             'telefono' => $limpiarUnaLinea($this->telefono),
             'direccion' => $limpiarUnaLinea($this->direccion),
+            'fecha_entrega_estimada' => is_string($this->fecha_entrega_estimada) && trim($this->fecha_entrega_estimada) === ''
+                ? null
+                : (is_string($this->fecha_entrega_estimada) ? trim($this->fecha_entrega_estimada) : $this->fecha_entrega_estimada),
             'notas' => is_string($this->notas) ? trim($this->notas) : $this->notas,
         ]);
     }
@@ -44,11 +47,17 @@ class CheckoutRequest extends FormRequest
             ],
             'tipo_entrega' => ['required', Rule::in([Pedido::ENTREGA_ENVIO, Pedido::ENTREGA_RETIRO])],
             'direccion' => ['required_if:tipo_entrega,' . Pedido::ENTREGA_ENVIO, 'nullable', 'string', 'max:255'],
+            'fecha_entrega_estimada' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:' . Pedido::fechaMinimaEntrega()->toDateString(),
+                'before_or_equal:' . Pedido::fechaMaximaEntrega()->toDateString(),
+            ],
             'notas' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
             'items.*.presentacion_id' => ['required', 'integer', 'exists:presentaciones,id'],
-            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:15'],
         ];
     }
 
@@ -62,12 +71,15 @@ class CheckoutRequest extends FormRequest
             'tipo_entrega.required' => 'Elegí si preferís envío a coordinar o retiro.',
             'tipo_entrega.in' => 'El tipo de entrega seleccionado no es válido.',
             'direccion.required_if' => 'Ingresá tu dirección o barrio para coordinar el envío.',
+            'fecha_entrega_estimada.date_format' => 'La fecha estimada de entrega no tiene un formato válido.',
+            'fecha_entrega_estimada.after_or_equal' => 'La fecha estimada debe ser a partir del ' . Pedido::fechaMinimaEntrega()->format('d/m/Y') . ' (mínimo ' . Pedido::DIAS_MINIMOS_ENTREGA . ' días desde hoy).',
+            'fecha_entrega_estimada.before_or_equal' => 'La fecha estimada no puede superar los ' . Pedido::DIAS_MAXIMOS_ENTREGA . ' días desde hoy.',
             'items.required' => 'Tu carrito está vacío. Agregá al menos un producto.',
             'items.min' => 'Tu carrito está vacío. Agregá al menos un producto.',
             'items.*.producto_id.exists' => 'Uno de los productos del carrito ya no existe.',
             'items.*.presentacion_id.exists' => 'Una de las presentaciones del carrito ya no existe.',
             'items.*.cantidad.min' => 'La cantidad de cada producto debe ser al menos 1.',
-            'items.*.cantidad.max' => 'La cantidad máxima por línea es 99 unidades.',
+            'items.*.cantidad.max' => 'La cantidad máxima por producto es 15 unidades.',
         ];
     }
 }

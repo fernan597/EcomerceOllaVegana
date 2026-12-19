@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
 class ImageService
 {
@@ -16,22 +19,47 @@ class ImageService
     public const ANCHO_DETALLE = 900;
     public const ALTO_DETALLE = 675;
 
-    protected ImageManager $manager;
+    protected ?ImageManager $manager = null;
 
     public function __construct()
     {
-        $this->manager = new ImageManager(new Driver());
+        if (extension_loaded('gd')) {
+            $this->manager = new ImageManager(new GdDriver());
+        } elseif (extension_loaded('imagick')) {
+            $this->manager = new ImageManager(new ImagickDriver());
+        }
     }
 
     /**
      * Procesa un archivo subido desde Filament/HTTP, recorta a 4:3 y genera
      * versiones WebP de 400px (miniatura) y 900px (detalle) en el disco público.
      *
-     * Devuelve la ruta relativa de la versión de detalle ({dir}/{uuid}-900.webp).
+     * Si el hosting no puede decodificar el formato con GD/Imagick, guarda el
+     * archivo original sin romper el guardado con error 500.
+     *
+     * Devuelve la ruta relativa guardada en el disco público.
      */
     public function guardarDesdeUploadedFile(TemporaryUploadedFile|UploadedFile $file, string $directorio): string
     {
-        return $this->procesarDesdeRuta($file->getRealPath(), $directorio);
+        $realPath = $file->getRealPath();
+
+        if (is_string($realPath) && $realPath !== '' && is_readable($realPath)) {
+            $bytes = @file_get_contents($realPath);
+        } else {
+            $bytes = null;
+        }
+
+        if (! is_string($bytes) || $bytes === '') {
+            try {
+                $bytes = $file->get();
+            } catch (Throwable) {
+                $bytes = '';
+            }
+        }
+
+        $extensionOriginal = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg'));
+
+        return $this->procesarDesdeContenido($bytes, $directorio, $extensionOriginal);
     }
 
     /**
@@ -39,30 +67,100 @@ class ImageService
      */
     public function procesarDesdeRuta(string $rutaAbsoluta, string $directorio): string
     {
-        $directorioLimpio = trim($directorio, '/');
-        $base = $directorioLimpio . '/' . Str::uuid()->toString();
-        $rutaDetalle = $base . '-900.webp';
-        $rutaMiniatura = $base . '-400.webp';
+        $bytes = is_readable($rutaAbsoluta) ? (string) file_get_contents($rutaAbsoluta) : '';
+        $extension = strtolower((string) pathinfo($rutaAbsoluta, PATHINFO_EXTENSION)) ?: 'jpg';
 
-        $disk = Storage::disk('public');
-
-        $imagenDetalle = $this->manager->read($rutaAbsoluta)
-            ->cover(self::ANCHO_DETALLE, self::ALTO_DETALLE)
-            ->toWebp(quality: 82);
-
-        $disk->put($rutaDetalle, (string) $imagenDetalle);
-
-        $imagenMiniatura = $this->manager->read($rutaAbsoluta)
-            ->cover(self::ANCHO_MINIATURA, self::ALTO_MINIATURA)
-            ->toWebp(quality: 80);
-
-        $disk->put($rutaMiniatura, (string) $imagenMiniatura);
-
-        return $rutaDetalle;
+        return $this->procesarDesdeContenido($bytes, $directorio, $extension);
     }
 
     /**
-     * Elimina el archivo guardado y sus variantes WebP (-400.webp y -900.webp) del disco público.
+     * Procesa los bytes de una imagen y genera variantes WebP (o JPEG si GD no tiene WebP),
+     * cayendo al archivo original si el servidor no puede decodificarla.
+     */
+    protected function procesarDesdeContenido(string $bytes, string $directorio, string $extensionOriginal = 'jpg'): string
+    {
+        $directorioLimpio = trim($directorio, '/');
+        $base = $directorioLimpio . '/' . Str::uuid()->toString();
+        $disk = Storage::disk('public');
+
+        if ($bytes !== '') {
+            $manager = $this->resolverManagerParaContenido($bytes);
+
+            if ($manager !== null) {
+                try {
+                    $soportaWebp = $this->soportaWebp($manager);
+                    $ext = $soportaWebp ? 'webp' : 'jpg';
+                    $rutaDetalle = $base . '-900.' . $ext;
+                    $rutaMiniatura = $base . '-400.' . $ext;
+
+                    $detalle = $manager->read($bytes)->cover(self::ANCHO_DETALLE, self::ALTO_DETALLE);
+                    $miniatura = $manager->read($bytes)->cover(self::ANCHO_MINIATURA, self::ALTO_MINIATURA);
+
+                    $disk->put(
+                        $rutaDetalle,
+                        (string) ($soportaWebp ? $detalle->toWebp(quality: 82) : $detalle->toJpeg(quality: 84))
+                    );
+                    $disk->put(
+                        $rutaMiniatura,
+                        (string) ($soportaWebp ? $miniatura->toWebp(quality: 80) : $miniatura->toJpeg(quality: 82))
+                    );
+
+                    return $rutaDetalle;
+                } catch (Throwable $e) {
+                    Log::warning('ImageService: no se pudo procesar con Intervention, se guarda el original.', [
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        $extSegura = in_array($extensionOriginal, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)
+            ? $extensionOriginal
+            : 'jpg';
+        $rutaFallback = $base . '.' . $extSegura;
+        $disk->put($rutaFallback, $bytes);
+
+        return $rutaFallback;
+    }
+
+    protected function resolverManagerParaContenido(string $bytes): ?ImageManager
+    {
+        $candidatos = [];
+
+        if ($this->manager !== null) {
+            $candidatos[] = $this->manager;
+        }
+
+        if (extension_loaded('imagick') && (! $this->manager || ! ($this->manager->driver() instanceof ImagickDriver))) {
+            $candidatos[] = new ImageManager(new ImagickDriver());
+        }
+
+        foreach ($candidatos as $candidato) {
+            try {
+                $candidato->read($bytes);
+
+                return $candidato;
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
+    protected function soportaWebp(ImageManager $manager): bool
+    {
+        if ($manager->driver() instanceof GdDriver) {
+            $info = function_exists('gd_info') ? gd_info() : [];
+
+            return function_exists('imagewebp') && ! empty($info['WebP Support']);
+        }
+
+        return true;
+    }
+
+    /**
+     * Elimina el archivo guardado y sus variantes WebP/JPG (-400 y -900) del disco público.
      */
     public function eliminarVariantes(?string $rutaRelativa): void
     {
@@ -79,6 +177,8 @@ class ImageService
             $rutaRelativa,
             $dir . $filename . '-400.webp',
             $dir . $filename . '-900.webp',
+            $dir . $filename . '-400.jpg',
+            $dir . $filename . '-900.jpg',
         ]);
 
         foreach ($candidatos as $archivo) {

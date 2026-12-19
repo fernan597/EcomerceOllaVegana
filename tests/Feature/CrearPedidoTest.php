@@ -216,4 +216,64 @@ class CrearPedidoTest extends TestCase
         $this->assertStringNotContainsString('validation.max', $mensaje);
         $this->assertStringContainsString('120 caracteres', $mensaje);
     }
+
+    public function test_crea_pedido_con_fecha_estimada_valida_a_partir_de_3_dias(): void
+    {
+        $categoria = Categoria::factory()->create();
+        $producto = Producto::factory()->create(['categoria_id' => $categoria->id]);
+        $pres = Presentacion::factory()->create(['producto_id' => $producto->id, 'precio' => 8000]);
+
+        $fechaValida = Pedido::fechaMinimaEntrega()->toDateString();
+
+        $response = $this->post(route('checkout.store'), [
+            'nombre_cliente' => 'Ana Pérez',
+            'telefono' => '2625 51-4696',
+            'tipo_entrega' => Pedido::ENTREGA_RETIRO,
+            'fecha_entrega_estimada' => $fechaValida,
+            'items' => [
+                ['producto_id' => $producto->id, 'presentacion_id' => $pres->id, 'cantidad' => 1],
+            ],
+        ]);
+
+        $pedido = Pedido::query()->first();
+        $this->assertNotNull($pedido);
+        $response->assertRedirect(route('pedidos.enviado', $pedido->codigo));
+        $this->assertSame($fechaValida, $pedido->fecha_entrega_estimada?->toDateString());
+
+        $this->get(route('pedidos.enviado', $pedido->codigo))
+            ->assertOk()
+            ->assertSee($pedido->fecha_entrega_estimada->format('d/m/Y'));
+    }
+
+    public function test_rechaza_fecha_estimada_menor_a_3_dias_o_mayor_a_60_dias(): void
+    {
+        $categoria = Categoria::factory()->create();
+        $producto = Producto::factory()->create(['categoria_id' => $categoria->id]);
+        $pres = Presentacion::factory()->create(['producto_id' => $producto->id, 'precio' => 8000]);
+
+        $fechaMuyPronto = Pedido::fechaMinimaEntrega()->subDay()->toDateString();
+        $this->post(route('checkout.store'), [
+            'nombre_cliente' => 'Ana Pérez',
+            'telefono' => '2625 51-4696',
+            'tipo_entrega' => Pedido::ENTREGA_ENVIO,
+            'direccion' => 'Av. Mitre 100',
+            'fecha_entrega_estimada' => $fechaMuyPronto,
+            'items' => [
+                ['producto_id' => $producto->id, 'presentacion_id' => $pres->id, 'cantidad' => 1],
+            ],
+        ])->assertSessionHasErrors('fecha_entrega_estimada');
+
+        $fechaMuyLejana = Pedido::fechaMaximaEntrega()->addDay()->toDateString();
+        $this->post(route('checkout.store'), [
+            'nombre_cliente' => 'Ana Pérez',
+            'telefono' => '2625 51-4696',
+            'tipo_entrega' => Pedido::ENTREGA_RETIRO,
+            'fecha_entrega_estimada' => $fechaMuyLejana,
+            'items' => [
+                ['producto_id' => $producto->id, 'presentacion_id' => $pres->id, 'cantidad' => 1],
+            ],
+        ])->assertSessionHasErrors('fecha_entrega_estimada');
+
+        $this->assertDatabaseCount('pedidos', 0);
+    }
 }

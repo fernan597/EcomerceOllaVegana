@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Pedido extends Model
 {
@@ -30,6 +31,10 @@ class Pedido extends Model
         self::ENTREGA_RETIRO => 'Retiro',
     ];
 
+    public const DIAS_MINIMOS_ENTREGA = 3;
+    public const DIAS_MAXIMOS_ENTREGA = 60;
+    public const ZONA_HORARIA_NEGOCIO = 'America/Argentina/Buenos_Aires';
+
     protected $table = 'pedidos';
 
     protected $fillable = [
@@ -38,6 +43,7 @@ class Pedido extends Model
         'telefono',
         'direccion',
         'tipo_entrega',
+        'fecha_entrega_estimada',
         'notas',
         'total',
         'estado',
@@ -45,6 +51,7 @@ class Pedido extends Model
 
     protected $casts = [
         'total' => 'integer',
+        'fecha_entrega_estimada' => 'date',
     ];
 
     public function items(): HasMany
@@ -65,6 +72,20 @@ class Pedido extends Model
     public function getEtiquetaEntregaAttribute(): string
     {
         return self::TIPOS_ENTREGA[$this->tipo_entrega] ?? ucfirst((string) $this->tipo_entrega);
+    }
+
+    public static function fechaMinimaEntrega(): Carbon
+    {
+        return Carbon::now(self::ZONA_HORARIA_NEGOCIO)
+            ->startOfDay()
+            ->addDays(self::DIAS_MINIMOS_ENTREGA);
+    }
+
+    public static function fechaMaximaEntrega(): Carbon
+    {
+        return Carbon::now(self::ZONA_HORARIA_NEGOCIO)
+            ->startOfDay()
+            ->addDays(self::DIAS_MAXIMOS_ENTREGA);
     }
 
     /**
