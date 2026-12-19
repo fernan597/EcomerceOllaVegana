@@ -86,7 +86,7 @@
         }
     }"
     x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
-    class="group flex flex-col overflow-hidden rounded-3xl border border-cream-200 bg-cream-50 shadow-card hover:shadow-soft hover:border-sage-300/80 transition-all duration-300"
+    {{ $attributes->merge(['class' => 'group flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-cream-200 bg-cream-50 shadow-card hover:shadow-soft hover:border-sage-300/80 transition-all duration-300']) }}
 >
     {{-- Foto 4:3 + botón ojo vista rápida --}}
     <div class="relative">
@@ -103,7 +103,7 @@
             type="button"
             @click.stop="abrirDetalle()"
             aria-label="Vista rápida de {{ $producto->nombre }}"
-            class="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-cream-50/95 text-sage-800 hover:bg-sage-500 hover:text-white flex items-center justify-center shadow-sm transition"
+            class="hidden sm:flex absolute bottom-3 right-3 h-10 w-10 rounded-full bg-cream-50/95 text-sage-800 hover:bg-sage-500 hover:text-white items-center justify-center shadow-sm transition"
         >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
@@ -112,41 +112,65 @@
         </button>
     </div>
 
-    <div class="flex flex-1 min-w-0 flex-col p-4 sm:p-5">
+    <div class="flex flex-1 min-w-0 flex-col p-2.5 sm:p-5">
         {{-- Categoría, indicador en pedido y título --}}
-        <div class="mb-3">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-sage-500 truncate">
-                    {{ $producto->categoria?->nombre }}@if ($producto->categoria?->nota) · {{ $producto->categoria->nota }}@endif
+        <div class="mb-2 sm:mb-3">
+            <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-sage-600 truncate">
+                    {{ $producto->categoria?->nombre }}
                 </span>
                 <span
                     x-show="$store.cart && $store.cart.cantidadDeProducto(producto.id) > 0"
                     x-cloak
-                    class="shrink-0 rounded-full bg-sage-100 border border-sage-200 px-2 py-0.5 text-[10px] font-bold text-sage-800"
+                    class="shrink-0 rounded-full bg-sage-100 border border-sage-200 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-sage-800"
                 >
-                    En tu pedido: <span x-text="$store.cart ? $store.cart.cantidadDeProducto(producto.id) : 0"></span>
+                    <span class="hidden sm:inline">En tu pedido: </span><span x-text="$store.cart ? $store.cart.cantidadDeProducto(producto.id) : 0"></span>
                 </span>
             </div>
 
             <a
                 href="{{ route('catalogo.show', $producto->slug) }}"
                 @click.prevent="abrirDetalle()"
-                class="mt-0.5 block font-serif text-lg font-bold leading-snug text-sage-900 group-hover:text-terracotta-600 transition-colors break-words"
+                class="mt-0.5 block font-serif text-sm sm:text-lg font-bold leading-snug text-sage-900 group-hover:text-terracotta-600 transition-colors line-clamp-2 break-words"
             >
                 {{ $producto->nombre }}
             </a>
 
             @if (filled($producto->descripcion))
-                <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-sage-600 break-words [overflow-wrap:anywhere]">
+                <p class="hidden sm:block mt-1.5 line-clamp-2 text-xs leading-relaxed text-sage-700 break-words [overflow-wrap:anywhere]">
                     {{ $producto->descripcion }}
                 </p>
             @endif
         </div>
 
-        {{-- Presentaciones (chips si hay más de 1; precio directo si es única) --}}
-        <div class="mt-auto pt-3 border-t border-sage-100">
+        {{-- Presentaciones y precio siempre con unidad --}}
+        <div class="mt-auto pt-2 sm:pt-3 border-t border-sage-100">
             @if ($presentaciones->count() > 1)
-                <div class="mb-3.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Presentaciones de {{ $producto->nombre }}">
+                {{-- Mobile: selector compacto de presentación + precio activo con unidad --}}
+                <div class="sm:hidden mb-2 space-y-1.5">
+                    <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Presentaciones de {{ $producto->nombre }}">
+                        @foreach ($presentaciones as $pres)
+                            <button
+                                type="button"
+                                @if (! $pres->disponible || ! $producto->disponible) disabled @endif
+                                @click="presentacionId = {{ $pres->id }}"
+                                :class="presentacionId === {{ $pres->id }}
+                                    ? 'border-sage-500 bg-sage-500 text-white'
+                                    : 'border-sage-200 bg-cream-50 text-sage-800'"
+                                class="rounded-full border px-2 py-1 text-[11px] font-semibold leading-none transition disabled:opacity-45 disabled:line-through"
+                            >
+                                {{ $pres->nombre }}
+                            </button>
+                        @endforeach
+                    </div>
+                    <div class="flex items-baseline gap-1 flex-wrap" x-show="presentacionActual">
+                        <span class="font-serif text-base font-bold text-terracotta-600" x-text="presentacionActual ? presentacionActual.precio_formateado : ''"></span>
+                        <span class="text-[11px] font-semibold text-sage-700" x-text="presentacionActual ? 'x ' + presentacionActual.nombre : ''"></span>
+                    </div>
+                </div>
+
+                {{-- Desktop: chips completos con precio incluido --}}
+                <div class="hidden sm:flex mb-3.5 flex-wrap gap-1.5" role="radiogroup" aria-label="Presentaciones de {{ $producto->nombre }}">
                     @foreach ($presentaciones as $pres)
                         <button
                             type="button"
@@ -155,7 +179,7 @@
                             :class="presentacionId === {{ $pres->id }}
                                 ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
                                 : 'border-sage-200 bg-cream-50 text-sage-800 hover:border-sage-400 hover:bg-sage-50'"
-                            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
+                            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
                         >
                             <span>{{ $pres->nombre }}</span>
                             <span
@@ -171,30 +195,32 @@
                     @endforeach
                 </div>
             @elseif ($primeraDisponible)
-                <div class="mb-3.5 flex items-baseline justify-between gap-2">
-                    <span class="font-serif text-xl font-bold text-terracotta-600">
-                        {{ formato_ars($primeraDisponible->precio) }}
-                    </span>
-                    @if (mb_strtolower($primeraDisponible->nombre) !== 'único' && mb_strtolower($primeraDisponible->nombre) !== 'unico')
-                        <span class="rounded-full bg-sage-50 border border-sage-200 px-2.5 py-0.5 text-[11px] font-semibold text-sage-700">
-                            {{ $primeraDisponible->nombre }}
+                <div class="mb-2 sm:mb-3.5 flex items-baseline justify-between gap-1.5 flex-wrap">
+                    <div class="flex items-baseline gap-1 flex-wrap">
+                        <span class="font-serif text-base sm:text-xl font-bold text-terracotta-600">
+                            {{ formato_ars($primeraDisponible->precio) }}
                         </span>
-                    @endif
+                        @if (mb_strtolower($primeraDisponible->nombre) !== 'único' && mb_strtolower($primeraDisponible->nombre) !== 'unico')
+                            <span class="text-[11px] sm:text-xs font-semibold text-sage-700">
+                                x {{ $primeraDisponible->nombre }}
+                            </span>
+                        @endif
+                    </div>
                 </div>
             @endif
 
-            {{-- Selector de cantidad +/- y botón Agregar --}}
+            {{-- Selector de cantidad +/- (desktop) y botón Agregar táctil >= 44px --}}
             @if ($agotado)
                 <button
                     type="button"
                     disabled
-                    class="w-full cursor-not-allowed rounded-full bg-sage-100 py-2.5 text-center text-xs font-semibold text-sage-500"
+                    class="w-full min-h-[44px] cursor-not-allowed rounded-full bg-sage-100 py-2.5 text-center text-xs font-semibold text-sage-600"
                 >
                     Agotado
                 </button>
             @else
                 <div class="flex items-center gap-2">
-                    <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100" :class="sinCupo ? 'opacity-50' : ''">
+                    <div class="hidden sm:inline-flex items-center rounded-full border border-sage-200 bg-cream-100" :class="sinCupo ? 'opacity-50' : ''">
                         <button
                             type="button"
                             @click="if (cantidad > 1) cantidad--"
@@ -224,15 +250,15 @@
                         @click="agregar()"
                         :disabled="!puedeAgregar"
                         :class="sinCupo
-                            ? 'bg-sage-200 text-sage-600'
+                            ? 'bg-sage-200 text-sage-700'
                             : (agregado
-                                ? 'bg-emerald-600 text-white ring-2 ring-emerald-200'
-                                : 'bg-sage-500 hover:bg-sage-600 text-white')"
-                        class="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
+                                ? 'bg-emerald-700 text-white ring-2 ring-emerald-200'
+                                : 'bg-terracotta-500 hover:bg-terracotta-600 text-white')"
+                        class="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
                     >
                         <span x-show="!sinCupo && !agregado">+ Agregar</span>
                         <span x-show="!sinCupo && agregado" x-cloak>✓ Agregado</span>
-                        <span x-show="sinCupo" x-cloak>Máximo (<span x-text="maxCantidad"></span>)</span>
+                        <span x-show="sinCupo" x-cloak>Máx. (<span x-text="maxCantidad"></span>)</span>
                     </button>
                 </div>
             @endif

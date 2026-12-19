@@ -110,7 +110,7 @@
                 }
             }"
             x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
-            class="overflow-hidden rounded-3xl border border-sage-200/70 bg-white shadow-soft grid grid-cols-1 md:grid-cols-2"
+            class="overflow-hidden rounded-3xl border border-cream-200 bg-cream-50 shadow-soft grid grid-cols-1 md:grid-cols-2"
         >
             {{-- Foto 900px --}}
             <div class="bg-sage-100">
@@ -140,44 +140,46 @@
                     </p>
                 @endif
 
-                <div class="mt-6">
+                <div class="mt-6 space-y-3">
                     @if ($presentaciones->count() > 1)
-                        <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-sage-500">
-                            Elegí la presentación
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                            @foreach ($presentaciones as $pres)
-                                <button
-                                    type="button"
-                                    @if (! $pres->disponible || ! $producto->disponible) disabled @endif
-                                    @click="presentacionId = {{ $pres->id }}"
-                                    :class="presentacionId === {{ $pres->id }}
-                                        ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
-                                        : 'border-sage-200 bg-cream-50 text-sage-800 hover:border-sage-400'"
-                                    class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
-                                >
-                                    <span>{{ $pres->nombre }}</span>
-                                    <span
-                                        :class="presentacionId === {{ $pres->id }} ? 'text-cream-300' : 'text-terracotta-600'"
-                                        class="font-bold"
+                        <div>
+                            <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-sage-600">
+                                Elegí la presentación
+                            </p>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($presentaciones as $pres)
+                                    <button
+                                        type="button"
+                                        @if (! $pres->disponible || ! $producto->disponible) disabled @endif
+                                        @click="presentacionId = {{ $pres->id }}"
+                                        :class="presentacionId === {{ $pres->id }}
+                                            ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
+                                            : 'border-sage-200 bg-white text-sage-800 hover:border-sage-400'"
+                                        class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
                                     >
-                                        {{ formato_ars($pres->precio) }}
-                                    </span>
-                                </button>
-                            @endforeach
-                        </div>
-                    @elseif ($primeraDisponible)
-                        <div class="flex items-baseline gap-2.5">
-                            <span class="font-serif text-3xl font-bold text-terracotta-600">
-                                {{ formato_ars($primeraDisponible->precio) }}
-                            </span>
-                            @if (mb_strtolower($primeraDisponible->nombre) !== 'único' && mb_strtolower($primeraDisponible->nombre) !== 'unico')
-                                <span class="rounded-full bg-sage-100 px-3 py-0.5 text-xs font-semibold text-sage-700">
-                                    {{ $primeraDisponible->nombre }}
-                                </span>
-                            @endif
+                                        <span>{{ $pres->nombre }}</span>
+                                        <span
+                                            :class="presentacionId === {{ $pres->id }} ? 'text-honey-200' : 'text-terracotta-600'"
+                                            class="font-bold"
+                                        >
+                                            {{ formato_ars($pres->precio) }}
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
+
+                    <div class="flex items-baseline gap-2 flex-wrap" x-show="presentacionActual">
+                        <span class="font-serif text-3xl font-bold text-terracotta-600" x-text="presentacionActual ? presentacionActual.precio_formateado : ''">
+                            {{ $primeraDisponible ? formato_ars($primeraDisponible->precio) : '' }}
+                        </span>
+                        <span
+                            x-show="presentacionActual && presentacionActual.nombre.toLowerCase() !== 'único' && presentacionActual.nombre.toLowerCase() !== 'unico'"
+                            class="text-xs sm:text-sm font-semibold text-sage-700"
+                            x-text="presentacionActual ? 'x ' + presentacionActual.nombre : ''"
+                        ></span>
+                    </div>
                 </div>
 
                 {{-- Cantidad y Agregar --}}
@@ -219,7 +221,7 @@
                                 :disabled="!puedeAgregar"
                                 :class="sinCupo
                                     ? 'bg-sage-200 text-sage-600'
-                                    : (agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-sage-500 hover:bg-sage-600 text-white')"
+                                    : (agregado ? 'bg-emerald-700 text-white ring-2 ring-emerald-200' : 'bg-terracotta-500 hover:bg-terracotta-600 text-white')"
                                 class="flex-1 h-11 rounded-full px-6 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
                             >
                                 <span x-show="!sinCupo && !agregado">Agregar al pedido</span>
@@ -250,9 +252,9 @@
                 <h2 class="mb-5 font-serif text-2xl font-bold text-sage-900">
                     Más en {{ $producto->categoria?->nombre }}
                 </h2>
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                     @foreach ($relacionados as $rel)
-                        <x-producto-card :producto="$rel" :configuracion="$configuracion" />
+                        <x-producto-card :producto="$rel" :configuracion="$configuracion" class="w-full" />
                     @endforeach
                 </div>
             </section>

@@ -28,7 +28,7 @@
             'etiqueta' => '01 · Clásicos para tu freezer',
             'titulo' => 'Comida casera vegana,',
             'destacado' => 'lista en tu freezer.',
-            'subtitulo' => $configuracion->mensaje_bienvenida ?: 'Empanadas, pizzas, hamburguesas y milanesas 100% veganas. Elaboración casera lista para calentar y disfrutar.',
+            'subtitulo' => 'Listas en 10 min del freezer al plato. Elegí tus favoritos y mandá tu pedido por WhatsApp.',
             'sello' => 'Listo en 10 min · Del freezer al plato',
             'cta_texto' => 'Armar mi pedido',
             'cta_url' => '#catalogo',
@@ -64,7 +64,7 @@
         x-data="{
             busqueda: '',
             categoriaActiva: 'todas',
-            porPagina: 9,
+            porPagina: 12,
             paginaActual: 1,
             indice: @js($indiceBusqueda),
             ordenIds: @js($ordenIds),
@@ -211,48 +211,46 @@
                 <path d="M165,40 C175,115 120,172 35,170 C40,88 92,32 165,40 Z"/>
             </svg>
 
-            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:pt-12 sm:pb-20">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                    {{-- Columna izquierda: texto editorial --}}
-                    <div class="lg:col-span-6 space-y-5">
-                        <div class="inline-flex items-center gap-2 rounded-full bg-honey-100/90 border border-honey-200 px-3.5 py-1.5 text-xs font-bold text-sage-800 shadow-xs">
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-12 sm:pb-16">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12 items-center">
+                    {{-- Columna izquierda (en mobile va debajo de la foto compacta): texto editorial --}}
+                    <div class="lg:col-span-6 space-y-3.5 sm:space-y-5">
+                        <div class="inline-flex items-center gap-2 rounded-full bg-honey-100/90 border border-honey-200 px-3.5 py-1 text-xs font-bold text-sage-800 shadow-xs">
                             <span class="h-2 w-2 rounded-full bg-sage-500"></span>
                             <span x-text="slides[actual].etiqueta"></span>
-                            <span class="text-terracotta-400">•</span>
-                            <span class="font-script text-base text-terracotta-600 leading-none">By Ceci</span>
                         </div>
 
-                        <h1 class="font-serif text-3xl sm:text-5xl font-bold leading-[1.08] text-sage-900">
+                        <h1 class="font-serif text-2xl sm:text-5xl font-bold leading-[1.1] text-sage-900">
                             <span x-text="slides[actual].titulo"></span>
-                            <span class="block text-terracotta-500 mt-1" x-text="slides[actual].destacado"></span>
+                            <span class="block text-terracotta-500 mt-0.5 sm:mt-1" x-text="slides[actual].destacado"></span>
                         </h1>
 
                         <p class="text-sm sm:text-base text-sage-700 leading-relaxed max-w-xl" x-text="slides[actual].subtitulo"></p>
 
-                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-0.5">
                             <a
                                 :href="slides[actual].cta_url"
-                                class="inline-flex items-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-6 py-3 text-sm sm:text-base font-semibold shadow-soft transition hover:-translate-y-0.5"
+                                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white px-5 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-semibold shadow-soft transition hover:-translate-y-0.5"
                             >
                                 <span x-text="slides[actual].cta_texto"></span>
                                 <span aria-hidden="true">→</span>
                             </a>
                             <a
                                 href="{{ route('paginas.como-comprar') }}"
-                                class="inline-flex items-center gap-2 rounded-full bg-cream-50 hover:bg-white border border-sage-300 text-sage-800 px-5 py-3 text-sm font-semibold shadow-xs transition"
+                                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-cream-50 hover:bg-white border border-sage-300 text-sage-800 px-4 sm:px-5 py-2.5 sm:py-3 text-sm font-semibold shadow-xs transition"
                             >
                                 Envíos y horarios
                             </a>
                         </div>
 
-                        {{-- Accesos rápidos a rubros populares --}}
-                        <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
-                            <span class="font-semibold text-sage-600">Populares:</span>
+                        {{-- Accesos rápidos a rubros populares (una sola fila deslizable en mobile, targets >= 44px) --}}
+                        <div class="pt-1 flex items-center gap-2 text-xs overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
+                            <span class="shrink-0 font-semibold text-sage-700">Populares:</span>
                             @foreach (['empanadas' => 'Empanadas', 'pizzas' => 'Pizzas', 'milanesas' => 'Milanesas', 'parrillada' => 'Parrillada'] as $slugRapido => $labelRapido)
                                 <button
                                     type="button"
                                     @click="seleccionarCategoria('{{ $slugRapido }}')"
-                                    class="rounded-full bg-cream-50/90 hover:bg-sage-500 hover:text-white border border-cream-300 px-3 py-1 font-semibold text-sage-700 transition"
+                                    class="shrink-0 inline-flex min-h-[44px] items-center rounded-full bg-cream-50/90 hover:bg-sage-500 hover:text-white border border-cream-300 px-4 py-2 font-semibold text-sage-800 transition"
                                 >
                                     {{ $labelRapido }}
                                 </button>
@@ -260,9 +258,9 @@
                         </div>
                     </div>
 
-                    {{-- Columna derecha: postal fotográfica en carousel --}}
-                    <div class="lg:col-span-6 relative">
-                        <div class="relative aspect-[16/11] sm:aspect-[4/3] w-full overflow-hidden rounded-[2rem] border-4 border-cream-50 bg-sage-100 shadow-soft">
+                    {{-- Columna derecha (en mobile aparece arriba para mostrar comida en la primera pantalla) --}}
+                    <div class="lg:col-span-6 relative order-first lg:order-last">
+                        <div class="relative aspect-[16/9] sm:aspect-[4/3] w-full overflow-hidden rounded-3xl sm:rounded-[2rem] border-4 border-cream-50 bg-sage-100 shadow-soft">
                             <template x-for="(slide, idx) in slides" :key="idx">
                                 <div
                                     x-show="actual === idx"
@@ -280,22 +278,22 @@
                                         class="h-full w-full object-cover"
                                         onerror="this.style.display='none'"
                                     />
-                                    <div class="absolute inset-0 bg-gradient-to-t from-sage-900/45 via-transparent to-transparent"></div>
+                                    <div class="absolute inset-0 bg-gradient-to-t from-sage-900/60 via-sage-900/15 to-transparent"></div>
                                 </div>
                             </template>
 
                             {{-- Sello flotante cálido --}}
-                            <div class="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-2 rounded-full bg-cream-50/95 backdrop-blur-sm px-3.5 py-1.5 text-xs font-bold text-sage-800 shadow-sm border border-cream-200">
+                            <div class="absolute top-3 left-3 z-20 inline-flex items-center gap-2 rounded-full bg-cream-50/95 backdrop-blur-sm px-3 py-1 text-[11px] sm:text-xs font-bold text-sage-800 shadow-sm border border-cream-200">
                                 <span class="h-2 w-2 rounded-full bg-honey-400"></span>
                                 <span x-text="slides[actual].sello"></span>
                             </div>
 
-                            {{-- Flechas del carousel --}}
+                            {{-- Flechas del carousel (44px táctil) --}}
                             <button
                                 type="button"
                                 @click="anterior(); iniciarAutoplay()"
                                 aria-label="Imagen anterior"
-                                class="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
+                                class="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
                             >
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
@@ -305,7 +303,7 @@
                                 type="button"
                                 @click="siguiente(); iniciarAutoplay()"
                                 aria-label="Imagen siguiente"
-                                class="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-cream-50/90 hover:bg-white text-sage-800 shadow-sm transition"
                             >
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
@@ -342,7 +340,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
                     <div>
-                        <span class="font-script text-xl text-terracotta-500">Simple y sin vueltas</span>
+                        <span class="inline-block font-sans text-xs font-bold uppercase tracking-wider text-terracotta-600">Simple y sin vueltas</span>
                         <h2 class="font-serif text-2xl font-bold text-sage-900">
                             ¿Cómo hacer tu pedido?
                         </h2>
@@ -405,50 +403,110 @@
                         x-model.debounce.120ms="busqueda"
                         placeholder="Buscá empanadas, pizzas, milanesas..."
                         aria-label="Buscar productos"
-                        class="w-full rounded-full border border-cream-300 bg-cream-50 py-2.5 pl-10 pr-9 text-sm text-sage-900 placeholder:text-sage-600/80 focus:border-sage-500 focus:ring-sage-500"
+                        class="w-full min-h-[44px] rounded-full border border-cream-300 bg-cream-50 py-2.5 pl-10 pr-10 text-sm text-sage-900 placeholder:text-sage-700 focus:border-sage-500 focus:ring-sage-500"
                     />
                     <button
                         type="button"
                         x-show="busqueda.length > 0"
                         x-cloak
                         @click="busqueda = ''"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-sage-500"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full text-sage-600"
                         aria-label="Limpiar búsqueda"
                     >✕</button>
                 </div>
 
-                <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
-                    <button
-                        type="button"
-                        @click="seleccionarCategoria('todas')"
-                        :class="categoriaActiva === 'todas'
-                            ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
-                            : 'bg-cream-50 text-sage-800 border-cream-300'"
-                        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+                <div
+                    x-data="{
+                        puedeIzq: false,
+                        puedeDer: true,
+                        actualizarFlechas() {
+                            const el = this.$refs.catScroll;
+                            if (!el) return;
+                            this.puedeIzq = el.scrollLeft > 8;
+                            this.puedeDer = (el.scrollLeft + el.clientWidth) < (el.scrollWidth - 8);
+                        },
+                        mover(delta) {
+                            const el = this.$refs.catScroll;
+                            if (!el) return;
+                            el.scrollBy({ left: delta, behavior: 'smooth' });
+                        }
+                    }"
+                    x-init="$nextTick(() => actualizarFlechas())"
+                    @resize.window.debounce.150ms="actualizarFlechas()"
+                    class="relative"
+                >
+                    <div
+                        x-show="puedeIzq"
+                        x-cloak
+                        x-transition.opacity.duration.150ms
+                        class="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-cream-100 via-cream-100/90 to-transparent pr-4"
                     >
-                        Todos
-                    </button>
-
-                    @foreach ($categorias as $categoria)
                         <button
                             type="button"
-                            @click="seleccionarCategoria('{{ $categoria->slug }}')"
-                            :class="categoriaActiva === '{{ $categoria->slug }}'
+                            @click="mover(-220)"
+                            aria-label="Ver categorías anteriores"
+                            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-cream-300 bg-cream-50 text-sage-800 shadow-sm active:scale-95 transition"
+                        >
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div
+                        x-ref="catScroll"
+                        @scroll.passive="actualizarFlechas()"
+                        class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth"
+                    >
+                        <button
+                            type="button"
+                            @click="seleccionarCategoria('todas')"
+                            :class="categoriaActiva === 'todas'
                                 ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
                                 : 'bg-cream-50 text-sage-800 border-cream-300'"
-                            class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition"
+                            class="shrink-0 inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition"
                         >
-                            <span>{{ $categoria->nombre }}</span>
-                            @if ($categoria->nota)
-                                <span
-                                    :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-honey-200 text-sage-900' : 'bg-honey-100 text-terracotta-700'"
-                                    class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
-                                >
-                                    {{ $categoria->nota }}
-                                </span>
-                            @endif
+                            Todos
                         </button>
-                    @endforeach
+
+                        @foreach ($categorias as $categoria)
+                            <button
+                                type="button"
+                                @click="seleccionarCategoria('{{ $categoria->slug }}')"
+                                :class="categoriaActiva === '{{ $categoria->slug }}'
+                                    ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
+                                    : 'bg-cream-50 text-sage-800 border-cream-300'"
+                                class="shrink-0 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition"
+                            >
+                                <span>{{ $categoria->nombre }}</span>
+                                @if ($categoria->nota)
+                                    <span
+                                        :class="categoriaActiva === '{{ $categoria->slug }}' ? 'bg-honey-200 text-sage-900' : 'bg-honey-100 text-terracotta-700'"
+                                        class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
+                                    >
+                                        {{ $categoria->nota }}
+                                    </span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div
+                        x-show="puedeDer"
+                        x-transition.opacity.duration.150ms
+                        class="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l from-cream-100 via-cream-100/90 to-transparent pl-4"
+                    >
+                        <button
+                            type="button"
+                            @click="mover(220)"
+                            aria-label="Ver más categorías"
+                            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-cream-300 bg-cream-50 text-sage-800 shadow-sm active:scale-95 transition"
+                        >
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -471,7 +529,7 @@
                                     type="search"
                                     x-model.debounce.120ms="busqueda"
                                     placeholder="Empanadas, pizza, tofu..."
-                                    class="w-full rounded-2xl border border-cream-300 bg-cream-100/60 py-2.5 pl-10 pr-8 text-sm text-sage-900 placeholder:text-sage-600/80 focus:border-sage-500 focus:bg-white focus:ring-sage-500 transition"
+                                    class="w-full rounded-2xl border border-cream-300 bg-cream-100/60 py-2.5 pl-10 pr-8 text-sm text-sage-900 placeholder:text-sage-700 focus:border-sage-500 focus:bg-white focus:ring-sage-500 transition"
                                 />
                                 <button
                                     type="button"
@@ -552,125 +610,145 @@
 
                 {{-- Columna derecha: Destacado protagonista + Tarjetas por categoría --}}
                 <div class="flex-1 min-w-0 space-y-10">
-                    {{-- Banner protagonista para Destacado de la casa (solo en Todos, página 1 y sin búsqueda) --}}
+                    {{-- Destacados de la casa en carrusel horizontal compacto (sin scroll vertical eterno en mobile) --}}
                     @if ($destacados->isNotEmpty())
-                        <section x-show="categoriaActiva === 'todas' && busqueda.trim() === '' && paginaActual === 1" x-transition.opacity class="space-y-4">
-                            <div class="flex items-baseline gap-2.5">
-                                <span class="rounded-full bg-honey-200 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">
-                                    ★ Destacado de la casa
-                                </span>
-                                <span class="text-xs font-medium text-sage-600">Ideal para compartir</span>
+                        <section x-show="categoriaActiva === 'todas' && busqueda.trim() === '' && paginaActual === 1" x-transition.opacity class="space-y-3">
+                            <div class="flex items-center justify-between gap-2.5">
+                                <div class="flex items-baseline gap-2.5">
+                                    <span class="rounded-full bg-honey-200 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">
+                                        ★ Destacados de la casa
+                                    </span>
+                                    <span class="hidden sm:inline text-xs font-medium text-sage-700">Deslizá para ver más</span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-sage-600 sm:hidden">Deslizá →</span>
                             </div>
 
-                            @foreach ($destacados as $destacado)
-                                @php
-                                    $presDest = $destacado->presentaciones->first(fn ($p) => $p->disponible) ?? $destacado->presentaciones->first();
-                                @endphp
-                                <div
-                                    x-data="{
-                                        cantidad: 1,
-                                        agregado: false,
-                                        get maxCantidad() {
-                                            return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
-                                        },
-                                        get enCarritoActual() {
-                                            @if ($presDest)
-                                                return this.$store?.cart ? this.$store.cart.cantidadDeItem({{ $destacado->id }}, {{ $presDest->id }}) : 0;
-                                            @else
-                                                return 0;
-                                            @endif
-                                        },
-                                        get restante() {
-                                            return Math.max(0, this.maxCantidad - this.enCarritoActual);
-                                        },
-                                        get sinCupo() {
-                                            return this.restante <= 0;
-                                        },
-                                        agregarDestacado() {
-                                            @if ($presDest && $destacado->estaDisponibleParaCompra())
-                                                if (this.sinCupo) return;
-                                                const cantidadAEnviar = Math.min(this.cantidad, this.restante);
-                                                if (cantidadAEnviar <= 0) return;
-                                                const item = {
-                                                    producto_id: {{ $destacado->id }},
-                                                    presentacion_id: {{ $presDest->id }},
-                                                    nombre_producto: @js($destacado->nombre),
-                                                    nombre_presentacion: @js($presDest->nombre),
-                                                    precio: {{ (int) $presDest->precio }},
-                                                    cantidad: cantidadAEnviar,
-                                                    imagen: @js($destacado->urlImagen(400)),
-                                                    slug: @js($destacado->slug),
-                                                };
-                                                let ok = true;
-                                                if (window.Alpine && Alpine.store('cart')) {
-                                                    ok = Alpine.store('cart').agregar(item);
-                                                }
-                                                if (!ok) return;
-                                                this.cantidad = 1;
-                                                this.agregado = true;
-                                                setTimeout(() => this.agregado = false, 1400);
-                                            @endif
-                                        }
-                                    }"
-                                    x-effect="if (restante > 0 && cantidad > restante) cantidad = restante"
-                                    class="overflow-hidden rounded-3xl border border-honey-300/80 bg-gradient-to-br from-honey-50 via-cream-50 to-terracotta-50 shadow-soft grid grid-cols-1 md:grid-cols-12"
-                                >
-                                    <div class="md:col-span-5">
-                                        <x-imagen-producto :producto="$destacado" :size="900" :configuracion="$configuracion" :mostrarBadgeDestacado="false" :compacto="false" class="h-full" />
-                                    </div>
-                                    <div class="md:col-span-7 min-w-0 p-6 sm:p-7 flex flex-col justify-between gap-4">
-                                        <div class="min-w-0">
-                                            <div class="flex items-center gap-2">
-                                                <span class="font-script text-xl text-terracotta-500">Recomendación de Ceci</span>
+                            <div class="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+                                @foreach ($destacados as $destacado)
+                                    @php
+                                        $presDest = $destacado->presentaciones->first(fn ($p) => $p->disponible) ?? $destacado->presentaciones->first();
+                                        $unidadDest = ($presDest && ! in_array(mb_strtolower($presDest->nombre), ['único', 'unico'], true))
+                                            ? $presDest->nombre
+                                            : null;
+                                        $payloadDest = [
+                                            'id' => $destacado->id,
+                                            'nombre' => $destacado->nombre,
+                                            'slug' => $destacado->slug,
+                                            'url' => route('catalogo.show', $destacado->slug),
+                                            'categoria' => $destacado->categoria?->nombre,
+                                            'categoria_nota' => $destacado->categoria?->nota,
+                                            'descripcion' => $destacado->descripcion,
+                                            'disponible' => $destacado->disponible,
+                                            'destacado' => $destacado->destacado,
+                                            'imagen_400' => $destacado->urlImagen(400),
+                                            'imagen_900' => $destacado->urlImagen(900),
+                                            'presentaciones' => $destacado->presentaciones->map(fn ($p) => [
+                                                'id' => $p->id,
+                                                'nombre' => $p->nombre,
+                                                'precio' => (int) $p->precio,
+                                                'precio_formateado' => formato_ars($p->precio),
+                                                'disponible' => (bool) $p->disponible,
+                                            ])->values()->all(),
+                                        ];
+                                    @endphp
+                                    <article
+                                        x-data="{
+                                            producto: @js($payloadDest),
+                                            agregado: false,
+                                            get maxCantidad() {
+                                                return this.$store?.cart ? this.$store.cart.maxCantidad : 15;
+                                            },
+                                            get enCarritoActual() {
+                                                @if ($presDest)
+                                                    return this.$store?.cart ? this.$store.cart.cantidadDeItem({{ $destacado->id }}, {{ $presDest->id }}) : 0;
+                                                @else
+                                                    return 0;
+                                                @endif
+                                            },
+                                            get sinCupo() {
+                                                return this.enCarritoActual >= this.maxCantidad;
+                                            },
+                                            abrirDetalle() {
+                                                this.$dispatch('olla:open-product', this.producto);
+                                            },
+                                            agregarDestacado() {
+                                                @if ($presDest && $destacado->estaDisponibleParaCompra())
+                                                    if (this.sinCupo) return;
+                                                    const item = {
+                                                        producto_id: {{ $destacado->id }},
+                                                        presentacion_id: {{ $presDest->id }},
+                                                        nombre_producto: @js($destacado->nombre),
+                                                        nombre_presentacion: @js($presDest->nombre),
+                                                        precio: {{ (int) $presDest->precio }},
+                                                        cantidad: 1,
+                                                        imagen: @js($destacado->urlImagen(400)),
+                                                        slug: @js($destacado->slug),
+                                                    };
+                                                    let ok = true;
+                                                    if (window.Alpine && Alpine.store('cart')) {
+                                                        ok = Alpine.store('cart').agregar(item);
+                                                    }
+                                                    if (!ok) return;
+                                                    this.agregado = true;
+                                                    setTimeout(() => this.agregado = false, 1300);
+                                                @endif
+                                            }
+                                        }"
+                                        class="w-[78%] sm:w-[320px] lg:w-[340px] shrink-0 snap-start flex flex-col overflow-hidden rounded-3xl border border-honey-300/80 bg-gradient-to-br from-honey-50 via-cream-50 to-terracotta-50 shadow-card"
+                                    >
+                                        <a href="{{ route('catalogo.show', $destacado->slug) }}" @click.prevent="abrirDetalle()" class="block">
+                                            <x-imagen-producto :producto="$destacado" :size="400" :configuracion="$configuracion" :mostrarBadgeDestacado="false" />
+                                        </a>
+                                        <div class="flex flex-1 flex-col justify-between gap-3 p-4">
+                                            <div class="min-w-0">
+                                                <span class="block font-sans text-[11px] font-bold uppercase tracking-wider text-terracotta-600">
+                                                    Recomendación de Ceci
+                                                </span>
+                                                <a href="{{ route('catalogo.show', $destacado->slug) }}" @click.prevent="abrirDetalle()" class="mt-0.5 block font-serif text-lg sm:text-xl font-bold leading-snug text-sage-900 hover:text-terracotta-600 transition-colors line-clamp-2">
+                                                    {{ $destacado->nombre }}
+                                                </a>
+                                                @if (filled($destacado->descripcion))
+                                                    <p class="mt-1 text-xs leading-relaxed text-sage-700 line-clamp-2">
+                                                        {{ $destacado->descripcion }}
+                                                    </p>
+                                                @endif
                                             </div>
-                                            <h3 class="mt-0.5 font-serif text-2xl sm:text-3xl font-bold text-sage-900 break-words">
-                                                {{ $destacado->nombre }}
-                                            </h3>
-                                            @if (filled($destacado->descripcion))
-                                                <p class="mt-2 text-sm sm:text-[15px] leading-relaxed text-sage-700 line-clamp-3 break-words [overflow-wrap:anywhere]">
-                                                    {{ $destacado->descripcion }}
-                                                </p>
-                                            @endif
-                                        </div>
 
-                                        @if ($presDest)
-                                            <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-honey-200/80">
-                                                <div>
-                                                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-sage-600">Precio</span>
-                                                    <span class="font-serif text-2xl sm:text-3xl font-bold text-terracotta-600">
-                                                        {{ formato_ars($presDest->precio) }}
-                                                    </span>
-                                                </div>
-
-                                                <div class="flex items-center gap-2.5">
-                                                    <div class="inline-flex items-center rounded-full border border-cream-300 bg-white" :class="sinCupo ? 'opacity-50' : ''">
-                                                        <button type="button" @click="if (cantidad > 1) cantidad--" :disabled="sinCupo || cantidad <= 1" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 disabled:opacity-35 disabled:cursor-not-allowed">−</button>
-                                                        <span x-text="sinCupo ? 0 : cantidad" class="w-7 text-center text-sm font-bold text-sage-900">1</span>
-                                                        <button type="button" @click="if (cantidad < restante) cantidad++" :disabled="sinCupo || cantidad >= restante" class="flex h-11 w-11 items-center justify-center text-base font-bold text-sage-700 hover:text-terracotta-600 disabled:opacity-35 disabled:cursor-not-allowed">+</button>
+                                            @if ($presDest)
+                                                <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-honey-200/80">
+                                                    <div class="min-w-0">
+                                                        <span class="block font-serif text-xl font-bold leading-none text-terracotta-600">
+                                                            {{ formato_ars($presDest->precio) }}
+                                                        </span>
+                                                        @if ($unidadDest)
+                                                            <span class="mt-0.5 block text-[11px] font-semibold text-sage-700 truncate">
+                                                                x {{ $unidadDest }}
+                                                            </span>
+                                                        @endif
                                                     </div>
 
                                                     <button
                                                         type="button"
                                                         @click="agregarDestacado()"
                                                         :disabled="sinCupo"
-                                                        :class="sinCupo ? 'bg-sage-200 text-sage-600' : (agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-terracotta-500 hover:bg-terracotta-600 text-white')"
-                                                        class="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-75 disabled:active:scale-100"
+                                                        :class="sinCupo ? 'bg-sage-200 text-sage-600' : (agregado ? 'bg-emerald-700 text-white ring-2 ring-emerald-200' : 'bg-terracotta-500 hover:bg-terracotta-600 text-white')"
+                                                        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full px-4 text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-75"
                                                     >
-                                                        <span x-show="!sinCupo && !agregado">+ Agregar al pedido</span>
+                                                        <span x-show="!sinCupo && !agregado">+ Agregar</span>
                                                         <span x-show="!sinCupo && agregado" x-cloak>✓ Agregado</span>
-                                                        <span x-show="sinCupo" x-cloak>Máximo (<span x-text="maxCantidad"></span>)</span>
+                                                        <span x-show="sinCupo" x-cloak>Máximo</span>
                                                     </button>
                                                 </div>
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            @endforeach
+                                            @endif
+                                        </div>
+                                    </article>
+                                @endforeach
+                            </div>
                         </section>
                     @endif
 
-                    {{-- Grilla paginada (9 productos por página, instantánea) --}}
-                    <section x-show="hayResultados" class="space-y-5">
+                    {{-- Grilla paginada (12 productos por página: 2 columnas en mobile, 3 en xl) --}}
+                    <section x-show="hayResultados" class="space-y-4 sm:space-y-5">
                         <div class="flex flex-wrap items-center gap-2.5 pb-2.5 border-b border-cream-300/80">
                             <span class="h-6 w-1.5 rounded-full bg-sage-500"></span>
                             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900" x-text="tituloCatalogo">
@@ -682,15 +760,15 @@
                                     x-text="notaCategoriaActiva"
                                 ></span>
                             </template>
-                            <span class="ml-auto text-xs font-semibold text-sage-600">
+                            <span class="ml-auto text-xs font-semibold text-sage-700">
                                 Mostrando <span x-text="inicioRango"></span>–<span x-text="finRango"></span> de <span x-text="totalFiltrados"></span>
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        <div class="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                             @foreach ($productosOrdenados as $producto)
-                                <div x-show="estaVisibleEnPagina({{ $producto->id }})">
-                                    <x-producto-card :producto="$producto" :configuracion="$configuracion" />
+                                <div x-show="estaVisibleEnPagina({{ $producto->id }})" class="flex">
+                                    <x-producto-card :producto="$producto" :configuracion="$configuracion" class="w-full" />
                                 </div>
                             @endforeach
                         </div>
@@ -706,7 +784,7 @@
                                 type="button"
                                 @click="irAPagina(paginaActual - 1)"
                                 :disabled="paginaActual <= 1"
-                                class="inline-flex h-10 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
+                                class="inline-flex h-11 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <span aria-hidden="true">←</span>
                                 <span>Anterior</span>
@@ -725,7 +803,7 @@
                                         :class="paginaActual === num
                                             ? 'bg-sage-500 text-white border-sage-500 shadow-sm'
                                             : 'bg-cream-50 text-sage-800 border-cream-300 hover:bg-sage-50'"
-                                        class="h-10 min-w-[40px] rounded-full border px-3 text-sm font-bold transition"
+                                        class="h-11 min-w-[44px] rounded-full border px-3 text-sm font-bold transition"
                                         x-text="num"
                                     ></button>
                                 </template>
@@ -735,7 +813,7 @@
                                 type="button"
                                 @click="irAPagina(paginaActual + 1)"
                                 :disabled="paginaActual >= totalPaginas"
-                                class="inline-flex h-10 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
+                                class="inline-flex h-11 items-center gap-1.5 rounded-full border border-cream-300 bg-cream-50 hover:bg-white px-4 text-xs sm:text-sm font-semibold text-sage-800 shadow-xs transition disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <span>Siguiente</span>
                                 <span aria-hidden="true">→</span>
@@ -787,8 +865,8 @@
                         class="absolute inset-0 h-full w-full object-cover object-center"
                         onerror="this.style.display='none'"
                     />
-                    {{-- Degradado suave solo en el borde inferior --}}
-                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-sage-900/75 via-sage-900/20 to-transparent"></div>
+                    {{-- Degradado reforzado en el borde inferior para garantizar legibilidad sobre fotos claras --}}
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-sage-900/85 via-sage-900/45 to-transparent"></div>
 
                     {{-- Texto mínimo alineado abajo --}}
                     <div class="relative z-10 w-full px-6 py-5 sm:px-8 sm:py-7">

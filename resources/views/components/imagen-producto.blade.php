@@ -27,7 +27,7 @@
         default => ['bg' => 'from-cream-100 via-sage-50 to-cream-200/80', 'ring' => 'border-cream-300', 'iconColor' => 'text-sage-600', 'icon' => 'leaf'],
     };
 
-    $alturaClase = $compacto ? 'h-32 sm:h-36' : 'aspect-[4/3]';
+    $alturaClase = 'aspect-[4/3]';
 @endphp
 
 <div {{ $attributes->merge(['class' => 'relative w-full overflow-hidden bg-cream-100 ' . $alturaClase]) }}>

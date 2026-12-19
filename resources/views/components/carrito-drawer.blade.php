@@ -40,28 +40,28 @@
                 class="flex h-full w-screen max-w-md flex-col bg-cream-50 shadow-2xl border-l border-sage-200"
             >
                 {{-- Cabecera --}}
-                <div class="flex items-center justify-between bg-white px-5 py-4 border-b border-sage-200">
+                <div class="flex items-center justify-between bg-cream-50 px-5 py-4 border-b border-cream-200">
                     <div class="flex items-center gap-2.5">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-100 text-sage-700">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sage-100 text-sage-700">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" />
                             </svg>
                         </div>
                         <div>
                             <h2 class="font-serif text-xl font-bold text-sage-900 leading-none">Tu Pedido</h2>
-                            <p class="mt-0.5 text-xs text-sage-500">
+                            <p class="mt-0.5 text-xs text-sage-600">
                                 <span x-text="$store.cart.totalUnidades">0</span>
                                 <span x-text="$store.cart.totalUnidades === 1 ? 'unidad' : 'unidades'"></span>
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1.5" x-data="{ confirmando: false, timer: null }">
+                    <div class="flex items-center gap-1" x-data="{ confirmando: false, timer: null }">
                         <button
                             type="button"
                             x-show="$store.cart.items.length > 0 && !confirmando"
                             @click="confirmando = true; clearTimeout(timer); timer = setTimeout(() => confirmando = false, 3500)"
-                            class="rounded-full px-2.5 py-1 text-xs font-semibold text-sage-500 hover:bg-terracotta-50 hover:text-terracotta-600 transition"
+                            class="inline-flex min-h-[44px] items-center rounded-full px-3 text-xs font-semibold text-sage-600 hover:bg-terracotta-50 hover:text-terracotta-600 transition"
                         >
                             Vaciar
                         </button>
@@ -70,15 +70,15 @@
                             x-show="$store.cart.items.length > 0 && confirmando"
                             x-cloak
                             @click="$store.cart.vaciar(); confirmando = false; clearTimeout(timer)"
-                            class="rounded-full bg-terracotta-500 px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-terracotta-600 transition"
+                            class="inline-flex min-h-[44px] items-center rounded-full bg-terracotta-500 px-3.5 text-xs font-bold text-white shadow-xs hover:bg-terracotta-600 transition"
                         >
-                            ¿Vaciar todo? Confirmar
+                            ¿Vaciar todo?
                         </button>
                         <button
                             type="button"
                             @click="confirmando = false; $store.cart.cerrarDrawer()"
                             aria-label="Cerrar pedido"
-                            class="rounded-xl p-2 text-sage-500 hover:bg-sage-100 hover:text-sage-900 transition"
+                            class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-sage-600 hover:bg-sage-100 hover:text-sage-900 transition"
                         >
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -127,7 +127,7 @@
                             <button
                                 type="button"
                                 @click="$store.cart.cerrarDrawer()"
-                                class="mt-5 rounded-full bg-sage-500 hover:bg-sage-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition"
+                                class="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-terracotta-500 hover:bg-terracotta-600 px-6 text-sm font-semibold text-white shadow-sm transition"
                             >
                                 Explorar catálogo
                             </button>
@@ -162,7 +162,7 @@
                                     <button
                                         type="button"
                                         @click="$store.cart.quitar(item.key)"
-                                        class="shrink-0 rounded-lg p-1 text-sage-400 hover:bg-terracotta-50 hover:text-terracotta-600 transition"
+                                        class="shrink-0 -mr-1 -mt-1 inline-flex h-9 w-9 items-center justify-center rounded-xl text-sage-500 hover:bg-terracotta-50 hover:text-terracotta-600 transition"
                                         aria-label="Quitar producto"
                                     >
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -182,19 +182,19 @@
                                         >
                                             Máx. <span x-text="$store.cart.maxCantidad"></span>
                                         </span>
-                                        <div class="inline-flex items-center gap-1 rounded-full border border-sage-200 bg-cream-100 px-1.5 py-0.5">
+                                        <div class="inline-flex items-center rounded-full border border-sage-200 bg-cream-100">
                                             <button
                                                 type="button"
                                                 @click="$store.cart.decrementar(item.key)"
-                                                class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition"
+                                                class="flex h-9 w-9 items-center justify-center rounded-l-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition"
                                                 aria-label="Restar unidad"
                                             >−</button>
-                                            <span class="min-w-[18px] text-center text-xs font-bold text-sage-900" x-text="item.cantidad"></span>
+                                            <span class="min-w-[24px] text-center text-sm font-bold text-sage-900 select-none" x-text="item.cantidad"></span>
                                             <button
                                                 type="button"
                                                 @click="$store.cart.incrementar(item.key)"
                                                 :disabled="item.cantidad >= $store.cart.maxCantidad"
-                                                class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-sage-700 hover:text-terracotta-600 transition disabled:opacity-35 disabled:cursor-not-allowed"
+                                                class="flex h-9 w-9 items-center justify-center rounded-r-full text-base font-bold text-sage-700 hover:text-terracotta-600 active:bg-cream-200 transition disabled:opacity-35 disabled:cursor-not-allowed"
                                                 aria-label="Sumar unidad"
                                             >+</button>
                                         </div>
@@ -206,13 +206,13 @@
                 </div>
 
                 {{-- Resumen y botón continuar --}}
-                <div class="border-t border-sage-200 bg-white p-5 space-y-3.5">
+                <div class="border-t border-cream-200 bg-cream-50 p-5 space-y-3.5">
                     <div class="space-y-1">
                         <div class="flex items-baseline justify-between">
                             <span class="text-sm font-semibold text-sage-700">Total productos</span>
                             <span class="font-serif text-2xl font-bold text-sage-900" x-text="$store.cart.subtotalFormateado">$0</span>
                         </div>
-                        <p class="text-[11px] text-sage-500">
+                        <p class="text-[11px] text-sage-600">
                             Envío a coordinar por WhatsApp (no incluido en el total).
                         </p>
                     </div>
@@ -220,7 +220,7 @@
                     <template x-if="$store.cart.puedeContinuar">
                         <a
                             href="{{ $checkoutUrl }}"
-                            class="flex w-full items-center justify-center gap-2 rounded-full bg-sage-500 hover:bg-sage-600 py-3.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
+                            class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 py-3.5 text-sm font-semibold text-white shadow-md transition active:scale-95"
                         >
                             <span>Continuar al pedido</span>
                             <span aria-hidden="true">→</span>
@@ -231,7 +231,7 @@
                         <button
                             type="button"
                             disabled
-                            class="flex w-full cursor-not-allowed items-center justify-center rounded-full bg-sage-200 py-3.5 text-sm font-semibold text-sage-500"
+                            class="flex min-h-[48px] w-full cursor-not-allowed items-center justify-center rounded-full bg-sage-200 py-3.5 text-sm font-semibold text-sage-600"
                         >
                             <span x-show="$store.cart.items.length === 0">Agregá productos para continuar</span>
                             <span x-show="$store.cart.items.length > 0 && !$store.cart.cumpleMinimo" x-cloak>
@@ -260,13 +260,13 @@
             <button
                 type="button"
                 @click="$store.cart.abrirDrawer()"
-                class="pointer-events-auto mx-auto flex w-full max-w-md items-center justify-between rounded-full bg-sage-800 px-5 py-3.5 text-cream-50 shadow-xl ring-1 ring-cream-300/20 active:scale-[0.98] transition"
+                class="pointer-events-auto mx-auto flex min-h-[48px] w-full max-w-md items-center justify-between rounded-full bg-sage-800 px-5 py-3 text-cream-50 shadow-xl ring-1 ring-honey-200/25 active:scale-[0.98] transition"
             >
-                <span class="inline-flex items-center gap-2 text-sm font-semibold">
-                    <span class="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-cream-300 px-1.5 text-xs font-bold text-sage-900" x-text="$store.cart.totalUnidades">0</span>
+                <span class="inline-flex items-center gap-2.5 text-sm font-semibold">
+                    <span class="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-honey-200 px-1.5 text-xs font-bold text-sage-900" x-text="$store.cart.totalUnidades">0</span>
                     <span>Ver mi pedido</span>
                 </span>
-                <span class="font-serif text-base font-bold text-cream-300" x-text="$store.cart.subtotalFormateado">$0</span>
+                <span class="font-serif text-base font-bold text-honey-200" x-text="$store.cart.subtotalFormateado">$0</span>
             </button>
         </div>
     @endunless

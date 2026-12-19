@@ -123,11 +123,11 @@
         x-transition:leave-end="opacity-0 translate-y-6 sm:translate-y-0 sm:scale-95"
         class="relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl bg-cream-50 shadow-2xl border border-sage-200"
     >
-        {{-- Botón cerrar --}}
+        {{-- Botón cerrar (44px táctil) --}}
         <button
             type="button"
             @click="cerrar()"
-            class="absolute top-3.5 right-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-sage-800 hover:bg-white shadow-sm transition"
+            class="absolute top-3 right-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-cream-50/95 text-sage-800 hover:bg-white shadow-sm transition"
             aria-label="Cerrar detalle"
         >
             ✕
@@ -175,11 +175,11 @@
                         <p class="mt-2.5 text-sm leading-relaxed text-sage-700 break-words [overflow-wrap:anywhere] whitespace-pre-line" x-text="producto.descripcion"></p>
                     </template>
 
-                    {{-- Presentaciones --}}
-                    <div class="mt-5">
+                    {{-- Presentaciones y precio con unidad --}}
+                    <div class="mt-5 space-y-3">
                         <template x-if="producto.presentaciones.length > 1">
                             <div>
-                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-sage-500">
+                                <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-sage-600">
                                     Elegí la presentación
                                 </p>
                                 <div class="flex flex-wrap gap-2">
@@ -191,11 +191,11 @@
                                             :class="presentacionId === pres.id
                                                 ? 'border-sage-500 bg-sage-500 text-white shadow-sm'
                                                 : 'border-sage-200 bg-white text-sage-800 hover:border-sage-400'"
-                                            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
+                                            class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 disabled:line-through"
                                         >
                                             <span x-text="pres.nombre"></span>
                                             <span
-                                                :class="presentacionId === pres.id ? 'text-cream-300' : 'text-terracotta-600'"
+                                                :class="presentacionId === pres.id ? 'text-honey-200' : 'text-terracotta-600'"
                                                 class="font-bold"
                                                 x-text="pres.precio_formateado"
                                             ></span>
@@ -205,11 +205,11 @@
                             </div>
                         </template>
 
-                        <template x-if="producto.presentaciones.length === 1 && presentacionActual">
-                            <div class="flex items-baseline gap-2.5">
+                        <template x-if="presentacionActual">
+                            <div class="flex items-baseline gap-2 flex-wrap">
                                 <span class="font-serif text-2xl font-bold text-terracotta-600" x-text="presentacionActual.precio_formateado"></span>
                                 <template x-if="presentacionActual.nombre.toLowerCase() !== 'único' && presentacionActual.nombre.toLowerCase() !== 'unico'">
-                                    <span class="rounded-full bg-sage-100 px-2.5 py-0.5 text-xs font-semibold text-sage-700" x-text="presentacionActual.nombre"></span>
+                                    <span class="text-xs font-semibold text-sage-700" x-text="'x ' + presentacionActual.nombre"></span>
                                 </template>
                             </div>
                         </template>
@@ -243,7 +243,7 @@
                                 type="button"
                                 @click="agregar()"
                                 :disabled="!puedeAgregar"
-                                :class="agregado ? 'bg-emerald-600 text-white ring-2 ring-emerald-200' : 'bg-sage-500 hover:bg-sage-600 text-white'"
+                                :class="agregado ? 'bg-emerald-700 text-white ring-2 ring-emerald-200' : 'bg-terracotta-500 hover:bg-terracotta-600 text-white'"
                                 class="flex-1 h-11 rounded-full px-5 text-sm font-semibold shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:bg-sage-200 disabled:text-sage-600 disabled:active:scale-100"
                             >
                                 <span x-show="!disponibleProductoYPres">Agotado</span>
